@@ -34,7 +34,10 @@ except ImportError:
     sys.exit("ثبّت المكتبات أولاً:  pip install comtradeapicall pandas")
 
 EGYPT = "818"                                    # رمز مصر في Comtrade
-DEFAULT_CODES = "7901,7902,7903,7904,7905,7907"  # فصول HS للزنك (تعديل عبر --codes)
+# 7901..7907: الزنك المعدني ومصنوعاته | 790111/790112/790120: تفصيل 7901 (سبائك نقية/أقل نقاءً/سبائك زنك)
+# 2817: أكسيد الزنك | 2608: خامات الزنك | 262011/262019: رواسب ورماد الزنك
+DEFAULT_CODES = ("7901,7902,7903,7904,7905,7907,790111,790112,790120,"
+                 "2817,2608,262011,262019")
 KEY_COLS = ["source", "freqCode", "period", "reporterCode", "flowCode",
             "partnerCode", "cmdCode"]
 NEEDED = {"refYear": 0, "period": "", "reporterCode": 0, "reporterDesc": "",
@@ -94,6 +97,11 @@ def fetch_all(a):
         for chunk in chunks(per_all, step):
             print(f"[{source}] flow={flow} {chunk[0]}..{chunk[-1]}")
             df = pull(key, a.freq, chunk, flow, a.codes, reporter, partner, a.preview)
+            if df is None and "," in a.codes:           # قد لا تقبل الواجهة خلط مستويات الأكواد: جرّب كل كود وحده
+                parts = [pull(key, a.freq, chunk, flow, c, reporter, partner, a.preview)
+                         for c in a.codes.split(",")]
+                parts = [x for x in parts if x is not None]
+                df = pd.concat(parts, ignore_index=True) if parts else None
             if df is not None:
                 df["source"] = source
                 frames.append(df)
@@ -193,34 +201,36 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const pal=['#1f6feb','#e5534b','#2da44e','#d29922','#8250df','#0ea5a4','#db61a2','#6e7781','#bf8700'];
 const T={
 ar:{ti:'تجارة الزنك: دراسة دولية وتفصيل مصر (UN Comtrade)',upd:'آخر تحديث للوحة:',sub:'القيم بالدولار الأمريكي، والأوزان من حقل الوزن الصافي حين يُبلَّغ.',src:'المصدر',flow:'الاتجاه',prod:'المنتج',yr:'السنة',
-s_world:'عالمي: إجمالي كل دولة مع العالم',s_egypt:'مصر: حسب الدولة الشريكة',s_mirror:'مصر: بيانات المرآة (الشركاء → مصر)',imp:'واردات',exp:'صادرات',allp:'كل المنتجات',ally:'كل السنوات',
+s_world:'عالمي: إجمالي كل دولة مع العالم',s_egypt:'مصر: حسب الدولة الشريكة',s_mirror:'مصر: بيانات المرآة (الشركاء → مصر)',imp:'واردات',exp:'صادرات',allp:'كل منتجات الزنك (بدون التفاصيل الفرعية)',pm:'الزنك المعدني ومصنوعاته (فصل 79)',n_prod:'ملاحظة: أوزان أكسيد الزنك والخامات والرواسب هي أوزان إجمالية وليست محتوى الزنك الصافي. الأكواد 790111 و790112 و790120 تفصيل داخل 7901 ولا تُجمع مرتين.',ally:'كل السنوات',
 k1:'إجمالي القيمة (USD)',k2:'الوزن الصافي (طن)',k3:'متوسط السعر (USD/كجم)',k4:'عدد الدول',k5:'حصة أعلى 5 دول',
 c1:'القيمة السنوية حسب الدولة (USD)',c2:'أعلى 10 دول (الفترة المختارة)',oth:'أخرى',th1:'الدولة',th2:'القيمة USD',th3:'الوزن (طن)',th4:'الحصة %',th5:'USD/كجم',
 n_world:'كل دولة تُبلِّغ بتجارتها الإجمالية مع العالم، ولا تُجمع بالضرورة أرقام الواردات مع الصادرات لتتطابق (CIF/FOB وتوقيت التسجيل). الدول التي لم تُبلِّغ بعد عن سنة معينة لا تظهر فيها، فلا تقارن السنة الأخيرة بغيرها قبل اكتمال التبليغ.',
 n_egypt:'أرقام مصر كما أبلغت بها الجهات المصرية، حسب الدولة الشريكة.',n_mirror:'بيانات المرآة: ما أبلغت به الدول الشريكة كصادرات إلى مصر؛ قد تختلف عن أرقام مصر (CIF/FOB وتوقيت التسجيل).',nodata:'لا توجد بيانات بعد.',lg:'English'},
 en:{ti:'Zinc Trade: Global Study & Egypt Detail (UN Comtrade)',upd:'Dashboard last updated:',sub:'Values in US dollars; weights from the net-weight field where reported.',src:'Source',flow:'Flow',prod:'Product',yr:'Year',
-s_world:'World: each country\'s total with the world',s_egypt:'Egypt: by partner country',s_mirror:'Egypt: mirror data (partners → Egypt)',imp:'Imports',exp:'Exports',allp:'All products',ally:'All years',
+s_world:'World: each country\'s total with the world',s_egypt:'Egypt: by partner country',s_mirror:'Egypt: mirror data (partners → Egypt)',imp:'Imports',exp:'Exports',allp:'All zinc products (excl. sub-details)',pm:'Zinc metal & articles (Ch. 79)',n_prod:'Note: weights for zinc oxide, ores and residues are gross weights, not contained zinc. Codes 790111, 790112 and 790120 are a breakdown inside 7901 and are not double counted.',ally:'All years',
 k1:'Total value (USD)',k2:'Net weight (tonnes)',k3:'Avg price (USD/kg)',k4:'Countries',k5:'Top-5 share',
 c1:'Annual value by country (USD)',c2:'Top 10 countries (selected period)',oth:'Other',th1:'Country',th2:'Value USD',th3:'Weight (t)',th4:'Share %',th5:'USD/kg',
 n_world:'Each country reports its own total trade with the world. Imports and exports will not necessarily reconcile (CIF/FOB, recording timing). Countries that have not yet reported for a year are missing from it, so do not compare the latest year with earlier ones until reporting is complete.',
 n_egypt:'Egypt figures as reported by Egypt, by partner country.',n_mirror:'Mirror data: what partner countries reported as exports to Egypt; may differ from Egypt\'s own figures (CIF/FOB, recording timing).',nodata:'No data yet.',lg:'العربية'}};
+let FCSEL='__m';const CHILD=['790111','790112','790120'],METAL=['7901','7902','7903','7904','7905','7907'];
+const inSel=(r,c)=>c==='__m'?METAL.includes(r.c):c===''?!CHILD.includes(r.c):r.c===c;
 let L='ar';try{L=localStorage.getItem('lang')||'ar'}catch(e){}
 function fill(id,pairs,val){const s=$(id);s.innerHTML='';pairs.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)});
 s.value=pairs.some(p=>String(p[0])===String(val))?val:(pairs[0]?pairs[0][0]:'')}
 function setLang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
 document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[l][e.dataset.i]);$('lg').textContent=T[l].lg;
-const k={fs:$('fs').value||'world',ff:$('ff').value||'M',fc:$('fc').value||'',fy:$('fy').value||''},t=T[l];
+const k={fs:$('fs').value||'world',ff:$('ff').value||'M',fc:FCSEL,fy:$('fy').value||''},t=T[l];
 const cs=[...new Map(D.map(r=>[r.c,r.cd])).entries()].sort(),ys=[...new Set(D.map(r=>r.y))].sort().reverse();
 fill('fs',['world','egypt','mirror'].filter(s=>D.some(r=>r.s===s)).map(s=>[s,t['s_'+s]]),k.fs);
 fill('ff',[['M',t.imp],['X',t.exp]],k.ff);
-fill('fc',[['',t.allp]].concat(cs.map(c=>[c[0],c[0]+' - '+c[1]])),k.fc);
+fill('fc',[['__m',t.pm],['',t.allp]].concat(cs.map(c=>[c[0],c[0]+' - '+c[1]])),k.fc);
 fill('fy',[['',t.ally]].concat(ys.map(y=>[String(y),String(y)])),k.fy);
 draw()}
 function mk(id,c){if(CH[id])CH[id].destroy();CH[id]=new Chart($(id),c)}
 function draw(){const t=T[L];if(!D.length){$('tb').textContent=t.nodata;return}
-const s=$('fs').value,fl=$('ff').value,c=$('fc').value,y=$('fy').value;
-const base=D.filter(r=>r.s===s&&r.fl===fl&&(!c||r.c===c)&&r.pc!==0);
+const s=$('fs').value,fl=$('ff').value,c=$('fc').value,y=$('fy').value;FCSEL=c;
+const base=D.filter(r=>r.s===s&&r.fl===fl&&inSel(r,c)&&r.pc!==0);
 const rows=base.filter(r=>!y||r.y==y);
 const agg=new Map();rows.forEach(r=>{const o=agg.get(r.pn)||{v:0,w:0,vw:0};o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;agg.set(r.pn,o)});
 const L2=[...agg.entries()].sort((a,b)=>b[1].v-a[1].v),tot=L2.reduce((q,x)=>q+x[1].v,0),tw=L2.reduce((q,x)=>q+x[1].w,0),vw=L2.reduce((q,x)=>q+x[1].vw,0);
@@ -233,7 +243,7 @@ mk('c1',{type:'bar',data:{labels:yrs,datasets:ds},options:{responsive:true,maint
 const t10=L2.slice(0,10);
 mk('c2',{type:'bar',data:{labels:t10.map(x=>x[0]),datasets:[{data:t10.map(x=>x[1].v),backgroundColor:'#1f6feb'}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:t.c2,color:tc}},scales:{x:{ticks:{color:tc}},y:{ticks:{color:tc}}}}});
 $('tb').innerHTML='<table><tr><th>'+t.th1+'</th><th>'+t.th2+'</th><th>'+t.th3+'</th><th>'+t.th4+'</th><th>'+t.th5+'</th></tr>'+L2.map(x=>`<tr><td>${esc(x[0])}</td><td>${f0(x[1].v)}</td><td>${x[1].w?f0(x[1].w/1000):'—'}</td><td>${tot?(x[1].v/tot*100).toFixed(1):0}</td><td>${x[1].w?(x[1].vw/x[1].w).toFixed(2):'—'}</td></tr>`).join('')+'</table>';
-$('nt').textContent=t['n_'+s]||''}
+$('nt').textContent=(t['n_'+s]||'')+' '+t.n_prod}
 ['fs','ff','fc','fy'].forEach(i=>$(i).onchange=draw);
 $('lg').onclick=()=>setLang(L==='ar'?'en':'ar');
 setLang(L);
