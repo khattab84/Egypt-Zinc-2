@@ -1,2 +1,4 @@
 comtradeapicall
 pandas
+urllib3
+requests
