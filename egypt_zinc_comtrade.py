@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-سحب بيانات UN Comtrade الخاصة بالزنك لمصر وتوليد لوحة HTML محدّثة.
+سحب بيانات UN Comtrade الخاصة بالزنك (كل دول العالم + تفصيل مصر) وتوليد لوحة HTML ثنائية اللغة.
 
 الإعداد (مرة واحدة):
     pip install comtradeapicall pandas
@@ -86,6 +86,8 @@ def fetch_all(a):
     step = 12                                           # حد الفترات في الطلب الواحد
     frames = []
     jobs = [("egypt", EGYPT, None, "M"), ("egypt", EGYPT, None, "X")]
+    if not a.no_world:                                  # إجمالي كل دولة مع العالم (partner=0)
+        jobs += [("world", None, "0", "M"), ("world", None, "0", "X")]
     if a.mirror:                                        # الشركاء كمُبلِّغين، مصر كشريك
         jobs.append(("mirror", None, EGYPT, "X"))
     for source, reporter, partner, flow in jobs:
@@ -154,55 +156,87 @@ def build_html(df, path):
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تجارة الزنك في مصر - Comtrade</title>
+<title>Zinc Trade | تجارة الزنك</title>
 <style>
 :root{--bg:#f6f7f9;--cd:#fff;--tx:#1a1d21;--mt:#6b7280;--bd:#e3e6ea;--ac:#1f6feb}
 @media(prefers-color-scheme:dark){:root{--bg:#14161a;--cd:#1d2026;--tx:#e8eaed;--mt:#9aa0a6;--bd:#2d3138;--ac:#6ea8fe}}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
-.w{max-width:1200px;margin:auto;padding:16px}h1{font-size:21px;margin:0}.s{color:var(--mt);font-size:12px;margin:4px 0 12px}
+.w{max-width:1200px;margin:auto;padding:16px}.tp{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:21px;margin:0}.s{color:var(--mt);font-size:12px;margin:4px 0 12px}
 .b,.p{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
 .b{display:flex;flex-wrap:wrap;gap:10px}label{font-size:12px;color:var(--mt);display:flex;flex-direction:column;gap:3px}
 select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px}
+#lg{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:7px 14px;font-weight:600;cursor:pointer}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
-.k{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px}.k span{font-size:12px;color:var(--mt)}.k div{font-size:20px;font-weight:700;direction:ltr;text-align:right}
+.k{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px}.k span{font-size:12px;color:var(--mt)}.k div{font-size:20px;font-weight:700;direction:ltr;text-align:start}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}.cv{height:300px;position:relative}
+.tb{overflow:auto;max-height:460px}
 table{border-collapse:collapse;width:100%;font-size:12px;direction:ltr}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
-.n{font-size:12px;color:var(--mt)}
+th{position:sticky;top:0;background:var(--cd)}
+.n{font-size:12px;color:var(--mt);margin-top:8px}
 </style></head><body><div class="w">
-<h1>تجارة الزنك في مصر (UN Comtrade)</h1>
-<div class="s">آخر تحديث للوحة: __UPDATED__ — القيم بالدولار الأمريكي، والأوزان من حقل net weight حين يُبلَّغ.</div>
+<div class="tp"><h1 data-i="ti"></h1><button id="lg"></button></div>
+<div class="s"><span data-i="upd"></span> __UPDATED__ &mdash; <span data-i="sub"></span></div>
 <div class="b">
-<label>المصدر<select id="fs"><option value="egypt">مصر كمُبلِّغ</option><option value="mirror">بيانات المرآة (الشركاء → مصر)</option></select></label>
-<label>الاتجاه<select id="ff"><option value="M">واردات</option><option value="X">صادرات</option></select></label>
-<label>المنتج<select id="fc"></select></label><label>السنة<select id="fy"></select></label></div>
+<label><span data-i="src"></span><select id="fs"></select></label>
+<label><span data-i="flow"></span><select id="ff"></select></label>
+<label><span data-i="prod"></span><select id="fc"></select></label>
+<label><span data-i="yr"></span><select id="fy"></select></label></div>
 <div class="kp" id="kp"></div>
 <div class="g"><div class="p"><div class="cv"><canvas id="c1"></canvas></div></div><div class="p"><div class="cv"><canvas id="c2"></canvas></div></div></div>
-<div class="p"><div id="tb"></div><div class="n" id="nt"></div></div>
+<div class="p"><div class="tb" id="tb"></div><div class="n" id="nt"></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const D=__DATA__,$=i=>document.getElementById(i),f0=n=>Math.round(n).toLocaleString('en-US'),CH={};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pal=['#1f6feb','#e5534b','#2da44e','#d29922','#8250df','#0ea5a4','#db61a2','#6e7781','#bf8700'];
-function opts(){const cs=[...new Map(D.map(r=>[r.c,r.cd])).entries()].sort(),ys=[...new Set(D.map(r=>r.y))].sort();
-$('fc').innerHTML='<option value="">كل المنتجات</option>'+cs.map(c=>`<option value="${c[0]}">${c[0]} - ${c[1]}</option>`).join('');
-$('fy').innerHTML='<option value="">كل السنوات</option>'+ys.reverse().map(y=>`<option>${y}</option>`).join('');
-['fs','ff','fc','fy'].forEach(i=>$(i).onchange=draw);draw()}
+const T={
+ar:{ti:'تجارة الزنك: دراسة دولية وتفصيل مصر (UN Comtrade)',upd:'آخر تحديث للوحة:',sub:'القيم بالدولار الأمريكي، والأوزان من حقل الوزن الصافي حين يُبلَّغ.',src:'المصدر',flow:'الاتجاه',prod:'المنتج',yr:'السنة',
+s_world:'عالمي: إجمالي كل دولة مع العالم',s_egypt:'مصر: حسب الدولة الشريكة',s_mirror:'مصر: بيانات المرآة (الشركاء → مصر)',imp:'واردات',exp:'صادرات',allp:'كل المنتجات',ally:'كل السنوات',
+k1:'إجمالي القيمة (USD)',k2:'الوزن الصافي (طن)',k3:'متوسط السعر (USD/كجم)',k4:'عدد الدول',k5:'حصة أعلى 5 دول',
+c1:'القيمة السنوية حسب الدولة (USD)',c2:'أعلى 10 دول (الفترة المختارة)',oth:'أخرى',th1:'الدولة',th2:'القيمة USD',th3:'الوزن (طن)',th4:'الحصة %',th5:'USD/كجم',
+n_world:'كل دولة تُبلِّغ بتجارتها الإجمالية مع العالم، ولا تُجمع بالضرورة أرقام الواردات مع الصادرات لتتطابق (CIF/FOB وتوقيت التسجيل). الدول التي لم تُبلِّغ بعد عن سنة معينة لا تظهر فيها، فلا تقارن السنة الأخيرة بغيرها قبل اكتمال التبليغ.',
+n_egypt:'أرقام مصر كما أبلغت بها الجهات المصرية، حسب الدولة الشريكة.',n_mirror:'بيانات المرآة: ما أبلغت به الدول الشريكة كصادرات إلى مصر؛ قد تختلف عن أرقام مصر (CIF/FOB وتوقيت التسجيل).',nodata:'لا توجد بيانات بعد.',lg:'English'},
+en:{ti:'Zinc Trade: Global Study & Egypt Detail (UN Comtrade)',upd:'Dashboard last updated:',sub:'Values in US dollars; weights from the net-weight field where reported.',src:'Source',flow:'Flow',prod:'Product',yr:'Year',
+s_world:'World: each country\'s total with the world',s_egypt:'Egypt: by partner country',s_mirror:'Egypt: mirror data (partners → Egypt)',imp:'Imports',exp:'Exports',allp:'All products',ally:'All years',
+k1:'Total value (USD)',k2:'Net weight (tonnes)',k3:'Avg price (USD/kg)',k4:'Countries',k5:'Top-5 share',
+c1:'Annual value by country (USD)',c2:'Top 10 countries (selected period)',oth:'Other',th1:'Country',th2:'Value USD',th3:'Weight (t)',th4:'Share %',th5:'USD/kg',
+n_world:'Each country reports its own total trade with the world. Imports and exports will not necessarily reconcile (CIF/FOB, recording timing). Countries that have not yet reported for a year are missing from it, so do not compare the latest year with earlier ones until reporting is complete.',
+n_egypt:'Egypt figures as reported by Egypt, by partner country.',n_mirror:'Mirror data: what partner countries reported as exports to Egypt; may differ from Egypt\'s own figures (CIF/FOB, recording timing).',nodata:'No data yet.',lg:'العربية'}};
+let L='ar';try{L=localStorage.getItem('lang')||'ar'}catch(e){}
+function fill(id,pairs,val){const s=$(id);s.innerHTML='';pairs.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)});
+s.value=pairs.some(p=>String(p[0])===String(val))?val:(pairs[0]?pairs[0][0]:'')}
+function setLang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
+document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[l][e.dataset.i]);$('lg').textContent=T[l].lg;
+const k={fs:$('fs').value||'world',ff:$('ff').value||'M',fc:$('fc').value||'',fy:$('fy').value||''},t=T[l];
+const cs=[...new Map(D.map(r=>[r.c,r.cd])).entries()].sort(),ys=[...new Set(D.map(r=>r.y))].sort().reverse();
+fill('fs',['world','egypt','mirror'].filter(s=>D.some(r=>r.s===s)).map(s=>[s,t['s_'+s]]),k.fs);
+fill('ff',[['M',t.imp],['X',t.exp]],k.ff);
+fill('fc',[['',t.allp]].concat(cs.map(c=>[c[0],c[0]+' - '+c[1]])),k.fc);
+fill('fy',[['',t.ally]].concat(ys.map(y=>[String(y),String(y)])),k.fy);
+draw()}
 function mk(id,c){if(CH[id])CH[id].destroy();CH[id]=new Chart($(id),c)}
-function draw(){const s=$('fs').value,fl=$('ff').value,c=$('fc').value,y=$('fy').value;
+function draw(){const t=T[L];if(!D.length){$('tb').textContent=t.nodata;return}
+const s=$('fs').value,fl=$('ff').value,c=$('fc').value,y=$('fy').value;
 const base=D.filter(r=>r.s===s&&r.fl===fl&&(!c||r.c===c)&&r.pc!==0);
 const rows=base.filter(r=>!y||r.y==y);
 const agg=new Map();rows.forEach(r=>{const o=agg.get(r.pn)||{v:0,w:0,vw:0};o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;agg.set(r.pn,o)});
-const L=[...agg.entries()].sort((a,b)=>b[1].v-a[1].v),tot=L.reduce((t,x)=>t+x[1].v,0),tw=L.reduce((t,x)=>t+x[1].w,0),vw=L.reduce((t,x)=>t+x[1].vw,0);
-$('kp').innerHTML=[['إجمالي القيمة (USD)',f0(tot)],['الوزن الصافي (طن)',f0(tw/1000)],['متوسط السعر (USD/كجم)',tw?(vw/tw).toFixed(2):'—'],['عدد الدول الشريكة',L.length]].map(k=>`<div class="k"><span>${k[0]}</span><div>${k[1]}</div></div>`).join('');
-const top=L.slice(0,8).map(x=>x[0]),yrs=[...new Set(base.map(r=>r.y))].sort(),tc='#9aa0a6';
-const ds=top.map((p,i)=>({label:p,backgroundColor:pal[i],data:yrs.map(Y=>base.filter(r=>r.y===Y&&r.pn===p).reduce((t,r)=>t+r.v,0))}));
-ds.push({label:'أخرى',backgroundColor:'#9aa0a6',data:yrs.map(Y=>base.filter(r=>r.y===Y&&!top.includes(r.pn)).reduce((t,r)=>t+r.v,0))});
-mk('c1',{type:'bar',data:{labels:yrs,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:'القيمة السنوية حسب الدولة (USD)',color:tc},legend:{labels:{color:tc}}},scales:{x:{stacked:true,ticks:{color:tc}},y:{stacked:true,ticks:{color:tc}}}}});
-const t10=L.slice(0,10);
-mk('c2',{type:'bar',data:{labels:t10.map(x=>x[0]),datasets:[{data:t10.map(x=>x[1].v),backgroundColor:'#1f6feb'}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:'أعلى 10 دول (الفترة المختارة)',color:tc}},scales:{x:{ticks:{color:tc}},y:{ticks:{color:tc}}}}});
-$('tb').innerHTML='<table><tr><th>الدولة</th><th>القيمة USD</th><th>الوزن (طن)</th><th>الحصة %</th><th>USD/كجم</th></tr>'+L.map(x=>`<tr><td>${x[0]}</td><td>${f0(x[1].v)}</td><td>${x[1].w?f0(x[1].w/1000):'—'}</td><td>${tot?(x[1].v/tot*100).toFixed(1):0}</td><td>${x[1].w?(x[1].vw/x[1].w).toFixed(2):'—'}</td></tr>`).join('')+'</table>';
-$('nt').textContent=s==='mirror'?'بيانات المرآة: ما أبلغت به الدول الشريكة كصادرات إلى مصر؛ قد تختلف عن أرقام مصر (CIF/FOB وتوقيت التسجيل).':'';}
-opts();
+const L2=[...agg.entries()].sort((a,b)=>b[1].v-a[1].v),tot=L2.reduce((q,x)=>q+x[1].v,0),tw=L2.reduce((q,x)=>q+x[1].w,0),vw=L2.reduce((q,x)=>q+x[1].vw,0);
+const t5=L2.slice(0,5).reduce((q,x)=>q+x[1].v,0);
+$('kp').innerHTML=[[t.k1,f0(tot)],[t.k2,f0(tw/1000)],[t.k3,tw?(vw/tw).toFixed(2):'—'],[t.k4,L2.length],[t.k5,tot?(t5/tot*100).toFixed(1)+'%':'—']].map(k=>`<div class="k"><span>${k[0]}</span><div>${k[1]}</div></div>`).join('');
+const top=L2.slice(0,8).map(x=>x[0]),yrs=[...new Set(base.map(r=>r.y))].sort(),tc='#9aa0a6';
+const ds=top.map((p,i)=>({label:p,backgroundColor:pal[i],data:yrs.map(Y=>base.filter(r=>r.y===Y&&r.pn===p).reduce((q,r)=>q+r.v,0))}));
+ds.push({label:t.oth,backgroundColor:'#9aa0a6',data:yrs.map(Y=>base.filter(r=>r.y===Y&&!top.includes(r.pn)).reduce((q,r)=>q+r.v,0))});
+mk('c1',{type:'bar',data:{labels:yrs,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:t.c1,color:tc},legend:{labels:{color:tc}}},scales:{x:{stacked:true,ticks:{color:tc}},y:{stacked:true,ticks:{color:tc}}}}});
+const t10=L2.slice(0,10);
+mk('c2',{type:'bar',data:{labels:t10.map(x=>x[0]),datasets:[{data:t10.map(x=>x[1].v),backgroundColor:'#1f6feb'}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:t.c2,color:tc}},scales:{x:{ticks:{color:tc}},y:{ticks:{color:tc}}}}});
+$('tb').innerHTML='<table><tr><th>'+t.th1+'</th><th>'+t.th2+'</th><th>'+t.th3+'</th><th>'+t.th4+'</th><th>'+t.th5+'</th></tr>'+L2.map(x=>`<tr><td>${esc(x[0])}</td><td>${f0(x[1].v)}</td><td>${x[1].w?f0(x[1].w/1000):'—'}</td><td>${tot?(x[1].v/tot*100).toFixed(1):0}</td><td>${x[1].w?(x[1].vw/x[1].w).toFixed(2):'—'}</td></tr>`).join('')+'</table>';
+$('nt').textContent=t['n_'+s]||''}
+['fs','ff','fc','fy'].forEach(i=>$(i).onchange=draw);
+$('lg').onclick=()=>setLang(L==='ar'?'en':'ar');
+setLang(L);
 </script></body></html>"""
 
 
@@ -212,6 +246,7 @@ def main():
     ap.add_argument("--start", type=int, help="سنة البداية (الافتراضي: قبل 6 سنوات)")
     ap.add_argument("--codes", default=DEFAULT_CODES)
     ap.add_argument("--mirror", action="store_true")
+    ap.add_argument("--no-world", action="store_true", help="تخطَّ بيانات كل دول العالم")
     ap.add_argument("--preview", action="store_true", help="بدون مفتاح، 500 سجل/طلب")
     ap.add_argument("--out", default="output")
     ap.add_argument("--render-only", action="store_true", help="أعد بناء HTML من CSV دون سحب")
