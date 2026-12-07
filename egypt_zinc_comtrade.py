@@ -177,11 +177,72 @@ def records(df):
 
 def build_html(df, path):
     cat = [{"c": c, "g": g, "en": e, "ar": r} for c, g, e, r in CATALOG]
+    stk = load_stocks(Path(__file__).resolve().parent)
     html = TEMPLATE.replace("__LOGO_B__", LOGO_B).replace("__LOGO_W__", LOGO_W) \
+                   .replace("__STK__", json.dumps(stk, ensure_ascii=False)) \
                    .replace("__CAT__", json.dumps(cat, ensure_ascii=False)) \
                    .replace("__DATA__", json.dumps(records(df), ensure_ascii=False)) \
                    .replace("__UPDATED__", dt.datetime.now().strftime("%Y-%m-%d %H:%M"))
     path.write_text(html, encoding="utf-8")
+
+
+# لقطة مخزون الزنك في مستودعات LME (آخر ما تيسّر وقت الإعداد). للتحديث ضع الملف data/lme_zinc_stocks.csv
+# بجانب السكربت (الأعمدة: country,stock_t,live_t,cancelled_t,capacity_sqm,capacity_t,asof) فيحلّ محل هذه القيم.
+STOCKS_DEFAULT = {
+    "total": 142275, "total_asof": "2026-12-03",
+    "opening": 142650, "live": 137400, "cancelled": 4875, "split_asof": "2026-12-02",
+    "loc_asof": "2026-11-30",
+    "locations": [
+        {"c": "Singapore", "t": 77725, "cap_sqm": None, "cap_t": None},
+        {"c": "Hong Kong", "t": 50650, "cap_sqm": 52000, "cap_t": None},
+        {"c": "Taiwan", "t": 14050, "cap_sqm": None, "cap_t": None},
+        {"c": "Malaysia", "t": 50, "cap_sqm": None, "cap_t": None},
+    ],
+    "sources": ["LME (opening stock, live/cancelled warrants)", "Westmetall (total, 3 Dec 2026)",
+                "The Vault Report from LME daily report (by country, 30 Nov 2026)",
+                "Hong Kong Government (HK warehouse area, end-Jun 2026)"],
+    "notes": {
+        "ar": ["مخزون الزنك في LME نحو 142.7 ألف طن في 2 ديسمبر 2026، بانخفاض 10% خلال 30 يوماً (The Vault Report عن تقرير LME اليومي).",
+               "توزيع المخزون (تقرير 30 نوفمبر 2026): سنغافورة 54.6% وهونغ كونغ 35.6% وتايوان 9.9% وماليزيا شبه صفر.",
+               "سعر LME النقدي للزنك ≈ 3,525.5 دولار/طن (3 ديسمبر 2026)، أي نحو 3.53 دولار/كجم، للمقارنة مع متوسط الأسعار المستنتج من بيانات التجارة.",
+               "صدّرت الصين نحو 70.4 ألف طن زنك مكرر في سبتمبر 2026 ذهب 85% منها إلى هونغ كونغ وسنغافورة وتايوان (مواقع تسليم LME)، وارتفع مخزون LME 46% بين 23 سبتمبر و21 أكتوبر (SMM عبر Bloodstone Research).",
+               "تقرير سعة المواقع من LME فصلي ويُقاس بالمتر المربع لكل المعادن مجتمعة، فلا يمكن اشتقاق استغلال حقيقي للزنك بالطن منه. مساحة المستودعات العاملة في هونغ كونغ تجاوزت 52 ألف م² (نهاية يونيو 2026، حكومة هونغ كونغ)."],
+        "en": ["LME zinc stock was about 142.7K t on 2 Dec 2026, down 10% over 30 days (The Vault Report, from the LME daily report).",
+               "Stock split (30 Nov 2026 report): Singapore 54.6%, Hong Kong 35.6%, Taiwan 9.9%, Malaysia ~0%.",
+               "LME cash zinc ≈ USD 3,525.5/t (3 Dec 2026), i.e. about USD 3.53/kg, for comparison with implied prices from trade data.",
+               "China exported about 70.4K t of refined zinc in Sep 2026, 85% of it to Hong Kong, Singapore and Taiwan (LME delivery locations); LME stocks rose 46% between 23 Sep and 21 Oct (SMM via Bloodstone Research).",
+               "LME location capacity is published quarterly in square metres for all metals combined, so a true zinc utilisation in tonnes cannot be derived from it. Operating warehouse area in Hong Kong exceeded 52,000 m2 (end-Jun 2026, Hong Kong Government)."],
+    },
+}
+
+
+def _nz(x):
+    return None if x is None or (isinstance(x, float) and pd.isna(x)) else x
+
+
+def load_stocks(base_dir):
+    stk = json.loads(json.dumps(STOCKS_DEFAULT))
+    f = Path(base_dir) / "data" / "lme_zinc_stocks.csv"
+    if not f.exists():
+        return stk
+    d = pd.read_csv(f)
+    locs, asof = [], []
+    for r in d.to_dict("records"):
+        locs.append({"c": str(r["country"]), "t": float(r["stock_t"]),
+                     "cap_sqm": _nz(r.get("capacity_sqm")), "cap_t": _nz(r.get("capacity_t"))})
+        if _nz(r.get("asof")):
+            asof.append(str(r["asof"]))
+    if locs:
+        tot = sum(x["t"] for x in locs)
+        stk.update(locations=locs, total=tot, opening=tot,
+                   loc_asof=max(asof) if asof else "data/lme_zinc_stocks.csv",
+                   total_asof=max(asof) if asof else "data/lme_zinc_stocks.csv",
+                   split_asof=max(asof) if asof else "data/lme_zinc_stocks.csv",
+                   sources=["data/lme_zinc_stocks.csv"])
+        for key, col in (("live", "live_t"), ("cancelled", "cancelled_t")):
+            has = col in d.columns and d[col].notna().any()
+            stk[key] = float(d[col].fillna(0).sum()) if has else None
+    return stk
 
 
 # شعار Cypro Metal Industries (PNG مضغوط): B للخلفية الفاتحة، W للخلفية الداكنة
@@ -233,11 +294,22 @@ th{position:sticky;top:0;background:var(--cd);color:var(--ac);font-weight:700;bo
 tbody tr:hover td{background:var(--c2)}
 .n{font-size:12px;color:var(--mt);margin-top:8px}
 .ft{text-align:center;color:var(--mt);font-size:12px;padding:6px 0 20px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}
+.chip{background:var(--c2);border:1px solid var(--ac);color:var(--ac);border-radius:999px;padding:3px 12px;cursor:pointer;font-size:12px}
+.chip:after{content:" \2715";font-size:10px}
+tr[data-c],tr[data-p]{cursor:pointer}
+tr.sel td{background:var(--c2);color:var(--ac);font-weight:700}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.ins h4{margin:0 0 6px;font-size:13px;color:var(--ac)}
+.ins ul{margin:0;padding-inline-start:18px}.ins li{margin-bottom:6px;font-size:13px}
+.sub2{font-size:12px;color:var(--mt);margin:0 0 10px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+.cv2{height:260px;position:relative}
 </style></head><body>
 <header class="hd"><div class="hi">
 <img id="lo" alt="Cypro Metal Industries">
 <div class="ti"><h1 data-i="ti"></h1><div class="s"><span data-i="upd"></span> __UPDATED__ &mdash; <span data-i="sub"></span></div></div>
-<div class="bt"><button id="th" class="o"></button><button id="lg"></button></div>
+<div class="bt"><button id="cl"></button><button id="th" class="o"></button><button id="lg" class="o"></button></div>
 </div></header>
 <div class="w">
 <div class="b">
@@ -245,15 +317,21 @@ tbody tr:hover td{background:var(--c2)}
 <label><span data-i="flow"></span><select id="ff"></select></label>
 <label><span data-i="prod"></span><select id="fc"></select></label>
 <label><span data-i="yr"></span><select id="fy"></select></label></div>
+<div id="chips"></div>
 <div class="kp" id="kp"></div>
+<div class="p"><h3 data-i="insT"></h3><div class="sub2" data-i="insD"></div>
+<div class="ins"><div><h4 data-i="fT"></h4><ul id="iF"></ul></div><div><h4 data-i="rT"></h4><ul id="iR"></ul></div><div><h4 data-i="nT"></h4><ul id="iN"></ul></div></div></div>
 <div class="g"><div class="p"><div class="cv"><canvas id="c1"></canvas></div></div><div class="p"><div class="cv"><canvas id="c2"></canvas></div></div></div>
-<div class="p"><div class="tb" id="tb"></div><div class="n" id="nt"></div></div>
-<div class="p"><h3 data-i="ref"></h3><div class="tb" id="rf"></div></div>
+<div class="p"><h3 data-i="stkT"></h3><div class="sub2" id="stkSub"></div><div class="kp" id="stkKp"></div>
+<div class="g2"><div class="cv2"><canvas id="c3"></canvas></div><div class="tb" id="stkTb"></div></div><div class="n" id="stkNt"></div></div>
+<div class="p"><h3 data-i="ctT"></h3><div class="sub2" data-i="hint"></div><div class="tb" id="tb"></div><div class="n" id="nt"></div></div>
+<div class="p"><h3 data-i="ref"></h3><div class="sub2" data-i="hint"></div><div class="tb" id="rf"></div></div>
 <div class="ft" data-i="ft"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const CAT=__CAT__,G={};CAT.forEach(c=>G[c.c]=c);
+const STK=__STK__;
 const D=__DATA__.filter(r=>G[r.c]),$=i=>document.getElementById(i),f0=n=>Math.round(n).toLocaleString('en-US'),CH={};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LG={dark:'data:image/png;base64,__LOGO_W__',light:'data:image/png;base64,__LOGO_B__'};
@@ -262,7 +340,7 @@ const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(
 const T={
 ar:{ti:'تجارة الزنك: دراسة دولية وتفصيل مصر (UN Comtrade)',upd:'آخر تحديث للوحة:',sub:'القيم بالدولار الأمريكي، والأوزان من حقل الوزن الصافي حين يُبلَّغ.',src:'المصدر',flow:'الاتجاه',prod:'المنتج',yr:'السنة',
 s_world:'عالمي: إجمالي كل دولة مع العالم',s_egypt:'مصر: حسب الدولة الشريكة',s_mirror:'مصر: بيانات المرآة (الشركاء → مصر)',imp:'واردات',exp:'صادرات',ally:'كل السنوات',
-g_core:'الزنك الأساسي (خام وأكسيد ومعدن وخردة ومسحوق ومنتجات)',g_79:'الفصل 79 فقط (الزنك المعدني ومصنوعاته)',g_other:'منتجات أخرى غنية بالزنك (رواسب، ليثوبون)',g_mixed:'أكواد مختلطة: لا تعزل الزنك وحده (لا تُجمع مع الأساسي)',grp:{core:'أساسي',other:'أخرى غنية بالزنك',mixed:'مختلط'},ref:'مرجع أكواد HS المستخدمة',rc:'الكود',rd:'الوصف',rg:'المجموعة',
+g_all:'الكل (ALL): كل الأكواد',clr:'مسح الفلاتر',hint:'اضغط على أي صف لتصفية اللوحة عليه، واضغط عليه مرة أخرى للعودة.',chp:'المنتج',chc:'الدولة',chy:'السنة',insT:'التحليل والتوصيات',insD:'مولّدة تلقائياً من البيانات المحمّلة وفق الفلاتر الحالية؛ إرشادية وليست نصيحة استثمارية.',fT:'أبرز النتائج',rT:'التوصيات',nT:'ملاحظات مهمة',c1p:'القيمة السنوية حسب المنتج (USD)',ctT:'التفصيل حسب الدولة',stkT:'مخزون الزنك في مستودعات LME عالمياً',stk_tot:'إجمالي المخزون (آخر تحديث)',stk_open:'مخزون الافتتاح',stk_live:'Warrants حية',stk_can:'Warrants ملغاة',stk_cp:'نسبة الملغاة',stk_c1:'المخزون الفعلي حسب البلد/المنطقة (طن)',stk_cap:'السعة (طن)',sth1:'البلد/المنطقة',sth2:'المخزون (طن)',sth3:'الحصة %',sth4:'السعة (م²)',sth5:'السعة (طن)',sth6:'الاستغلال',stk_nt:'تقرير سعة المواقع من LME فصلي ويُقاس بالمتر المربع لكل المعادن مجتمعة، لذا لا تُحسب نسبة استغلال للزنك إلا إذا زوّدت السعة بالطن في data/lme_zinc_stocks.csv.',g_core:'الزنك الأساسي (خام وأكسيد ومعدن وخردة ومسحوق ومنتجات)',g_79:'الفصل 79 فقط (الزنك المعدني ومصنوعاته)',g_other:'منتجات أخرى غنية بالزنك (رواسب، ليثوبون)',g_mixed:'أكواد مختلطة: لا تعزل الزنك وحده (لا تُجمع مع الأساسي)',grp:{core:'أساسي',other:'أخرى غنية بالزنك',mixed:'مختلط'},ref:'مرجع أكواد HS المستخدمة',rc:'الكود',rd:'الوصف',rg:'المجموعة',
 n_prod:'ملاحظة: أوزان الأكسيد والخامات والرواسب أوزان إجمالية وليست محتوى الزنك الصافي. الأكواد المختلطة تضم معادن أخرى ولا يجوز اعتبارها زنكاً خالصاً.',
 k1:'إجمالي القيمة (USD)',k2:'الوزن الصافي (طن)',k3:'متوسط السعر (USD/كجم)',k4:'عدد الدول',k5:'حصة أعلى 5 دول',
 c1:'القيمة السنوية حسب الدولة (USD)',c2:'أعلى 10 دول (الفترة المختارة)',oth:'أخرى',th1:'الدولة',th2:'القيمة USD',th3:'الوزن (طن)',th4:'الحصة %',th5:'USD/كجم',
@@ -270,53 +348,124 @@ n_world:'كل دولة تُبلِّغ بتجارتها الإجمالية مع �
 n_egypt:'أرقام مصر كما أبلغت بها الجهات المصرية، حسب الدولة الشريكة.',n_mirror:'بيانات المرآة: ما أبلغت به الدول الشريكة كصادرات إلى مصر؛ قد تختلف عن أرقام مصر (CIF/FOB وتوقيت التسجيل).',nodata:'لا توجد بيانات بعد.',lg:'English',tm_l:'الوضع الفاتح',tm_d:'الوضع الداكن',ft:'Cypro Metal Industries | المصدر: UN Comtrade'},
 en:{ti:'Zinc Trade: Global Study & Egypt Detail (UN Comtrade)',upd:'Dashboard last updated:',sub:'Values in US dollars; weights from the net-weight field where reported.',src:'Source',flow:'Flow',prod:'Product',yr:'Year',
 s_world:'World: each country\'s total with the world',s_egypt:'Egypt: by partner country',s_mirror:'Egypt: mirror data (partners → Egypt)',imp:'Imports',exp:'Exports',ally:'All years',
-g_core:'Core zinc (ores, oxide, metal, scrap, powder, articles)',g_79:'Chapter 79 only (zinc metal & articles)',g_other:'Other zinc-rich products (residues, lithopone)',g_mixed:'Mixed codes: do not isolate zinc (not added to core)',grp:{core:'Core',other:'Other zinc-rich',mixed:'Mixed'},ref:'HS codes reference',rc:'Code',rd:'Description',rg:'Group',
+g_all:'ALL: every code',clr:'Clear filters',hint:'Click any row to filter the dashboard to it; click again to go back.',chp:'Product',chc:'Country',chy:'Year',insT:'Insights & Recommendations',insD:'Auto-generated from the loaded data under the current filters; indicative, not investment advice.',fT:'Key findings',rT:'Recommendations',nT:'Important notes',c1p:'Annual value by product (USD)',ctT:'Breakdown by country',stkT:'Global zinc stocks in LME warehouses',stk_tot:'Total stock (latest)',stk_open:'Opening stock',stk_live:'Live warrants',stk_can:'Cancelled warrants',stk_cp:'Cancelled share',stk_c1:'Actual stock by country/region (t)',stk_cap:'Capacity (t)',sth1:'Country/region',sth2:'Stock (t)',sth3:'Share %',sth4:'Capacity (m²)',sth5:'Capacity (t)',sth6:'Utilisation',stk_nt:'LME location capacity is published quarterly in square metres for all metals combined, so zinc utilisation is only computed if you supply capacity in tonnes in data/lme_zinc_stocks.csv.',g_core:'Core zinc (ores, oxide, metal, scrap, powder, articles)',g_79:'Chapter 79 only (zinc metal & articles)',g_other:'Other zinc-rich products (residues, lithopone)',g_mixed:'Mixed codes: do not isolate zinc (not added to core)',grp:{core:'Core',other:'Other zinc-rich',mixed:'Mixed'},ref:'HS codes reference',rc:'Code',rd:'Description',rg:'Group',
 n_prod:'Note: weights for oxide, ores and residues are gross weights, not contained zinc. Mixed codes include other metals and must not be read as pure zinc.',
 k1:'Total value (USD)',k2:'Net weight (tonnes)',k3:'Avg price (USD/kg)',k4:'Countries',k5:'Top-5 share',
 c1:'Annual value by country (USD)',c2:'Top 10 countries (selected period)',oth:'Other',th1:'Country',th2:'Value USD',th3:'Weight (t)',th4:'Share %',th5:'USD/kg',
 n_world:'Each country reports its own total trade with the world. Imports and exports will not necessarily reconcile (CIF/FOB, recording timing). Countries that have not yet reported for a year are missing from it, so do not compare the latest year with earlier ones until reporting is complete.',
 n_egypt:'Egypt figures as reported by Egypt, by partner country.',n_mirror:'Mirror data: what partner countries reported as exports to Egypt; may differ from Egypt\'s own figures (CIF/FOB, recording timing).',nodata:'No data yet.',lg:'العربية',tm_l:'Light mode',tm_d:'Dark mode',ft:'Cypro Metal Industries | Source: UN Comtrade'}};
-let FCSEL='__core';
-const inSel=(r,c)=>c.startsWith('__')?(c==='__79'?r.c.startsWith('79'):G[r.c].g===c.slice(2)):r.c===c;
+let FCSEL='__core',PREVP=null,CSEL='';
+const isCode=c=>/^\d/.test(c);
+const inSel=(r,c)=>c==='__all'?true:c.startsWith('__')?(c==='__79'?r.c.startsWith('79'):G[r.c].g===c.slice(2)):r.c===c;
 let L='ar',TH='dark';try{L=localStorage.getItem('lang')||'ar';TH=localStorage.getItem('theme')||'dark'}catch(e){}
+const tr=(a,e)=>L==='ar'?a:e;
+const M=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n))};
+const pc=x=>(x>=0?'+':'')+x.toFixed(1)+'%';
+const prodLabel=()=>isCode(FCSEL)?FCSEL+' - '+G[FCSEL][L]:T[L]['g_'+FCSEL.slice(2)];
 function fill(id,pairs,val){const s=$(id);s.innerHTML='';pairs.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)});
 s.value=pairs.some(p=>String(p[0])===String(val))?val:(pairs[0]?pairs[0][0]:'')}
-function chrome(){const t=T[L];$('th').textContent=TH==='dark'?t.tm_l:t.tm_d;$('lg').textContent=t.lg;$('lo').src=LG[TH]}
+function chrome(){const t=T[L];$('th').textContent=TH==='dark'?t.tm_l:t.tm_d;$('lg').textContent=t.lg;$('cl').textContent=t.clr;$('lo').src=LG[TH]}
 function setTheme(x){TH=x;try{localStorage.setItem('theme',x)}catch(e){}document.documentElement.dataset.theme=x;chrome();draw()}
 function setLang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
 document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[l][e.dataset.i]);chrome();
 const k={fs:$('fs').value||'world',ff:$('ff').value||'M',fc:FCSEL,fy:$('fy').value||''},t=T[l];
-const ys=[...new Set(D.map(r=>r.y))].sort().reverse(),have=new Set(D.map(r=>r.c));
+const ys=[...new Set(D.map(r=>r.y))].sort().reverse();
 fill('fs',['world','egypt','mirror'].filter(s=>D.some(r=>r.s===s)).map(s=>[s,t['s_'+s]]),k.fs);
 fill('ff',[['M',t.imp],['X',t.exp]],k.ff);
-fill('fc',[['__core',t.g_core],['__79',t.g_79],['__other',t.g_other],['__mixed',t.g_mixed]].concat(CAT.filter(c=>have.has(c.c)).map(c=>[c.c,c.c+' - '+c[l]])),k.fc);
+fill('fc',[['__all',t.g_all],['__core',t.g_core],['__79',t.g_79],['__other',t.g_other],['__mixed',t.g_mixed]].concat(CAT.map(c=>[c.c,c.c+' - '+c[l]])),k.fc);
 fill('fy',[['',t.ally]].concat(ys.map(y=>[String(y),String(y)])),k.fy);
-$('rf').innerHTML='<table><tr><th>'+t.rc+'</th><th>'+t.rd+'</th><th>'+t.rg+'</th></tr>'+CAT.map(c=>`<tr><td>${c.c}</td><td>${esc(c[l])}</td><td>${t.grp[c.g]}</td></tr>`).join('')+'</table>';
 draw()}
 function mk(id,c){if(CH[id])CH[id].destroy();CH[id]=new Chart($(id),c)}
+function sync(){$('fc').value=FCSEL;draw()}
+function selProd(code){if(FCSEL===code){FCSEL=PREVP||'__core';PREVP=null}else{if(!isCode(FCSEL))PREVP=FCSEL;FCSEL=code}sync()}
+function togC(n){CSEL=CSEL===n?'':n;draw()}
+function clearAll(){FCSEL='__core';PREVP=null;CSEL='';$('fy').value='';sync()}
+const sumBy=(rows,key)=>{const m=new Map();rows.forEach(r=>{const k=key(r),o=m.get(k)||{v:0,w:0,vw:0};o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;m.set(k,o)});return m};
+function insights(base,s,fl){
+const F=[],R=[],N=[],fw=fl==='M'?tr('واردات','imports'):tr('صادرات','exports');
+const Y={};base.forEach(r=>{const o=Y[r.y]||(Y[r.y]={v:0,w:0,vw:0,n:new Set()});o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;o.n.add(r.pn)});
+const ys=Object.keys(Y).map(Number).sort((a,b)=>a-b);
+if(ys.length){
+let yc=ys[ys.length-1],inc=false;
+if(s==='world'&&!CSEL&&ys.length>1&&Y[yc].n.size<0.85*Y[ys[ys.length-2]].n.size){inc=true;yc=ys[ys.length-2]}
+const cur=Y[yc],prv=Y[yc-1],cn=sumBy(base.filter(r=>r.y===yc),r=>r.pn),pn=prv?sumBy(base.filter(r=>r.y===yc-1),r=>r.pn):null;
+const L3=[...cn.entries()].sort((a,b)=>b[1].v-a[1].v),tot=cur.v;
+const who=CSEL?' ('+CSEL+')':'';
+F.push(tr(`في ${yc}: بلغت ${fw} ${prodLabel()} نحو ${M(tot)} دولار عبر ${cur.n.size} دولة${who}.`,`In ${yc}: ${fw} of ${prodLabel()} totalled about USD ${M(tot)} across ${cur.n.size} countries${who}.`));
+let gv=null,gw=null;
+if(prv&&prv.v>0){gv=(cur.v/prv.v-1)*100;const gwTxt=(cur.w>0&&prv.w>0)?(gw=(cur.w/prv.w-1)*100,tr(`، والوزن ${pc(gw)}`,`, weight ${pc(gw)}`)):'';
+F.push(tr(`التغير مقابل ${yc-1}: القيمة ${pc(gv)}${gwTxt}.`,`Change vs ${yc-1}: value ${pc(gv)}${gwTxt}.`))}
+if(!CSEL&&L3.length>1){const sh=x=>tot?x[1].v/tot*100:0,t3=L3.slice(0,3).map(x=>`${x[0]} ${sh(x).toFixed(1)}%`).join('، ');
+const t5=L3.slice(0,5).reduce((q,x)=>q+x[1].v,0)/tot*100,hh=L3.reduce((q,x)=>q+Math.pow(sh(x),2),0);
+F.push(tr(`أكبر الدول: ${t3}. حصة أعلى 5 دول ${t5.toFixed(1)}%.`,`Top countries: ${t3.replace(/،/g,',')}. Top-5 share ${t5.toFixed(1)}%.`));
+const lvl=hh>=2500?tr('مرتفع','high'):hh>=1500?tr('متوسط','moderate'):tr('منخفض','low');
+F.push(tr(`مؤشر التركّز (HHI) = ${Math.round(hh)}: تركّز ${lvl} (حدود شائعة: 1500 و2500).`,`Concentration (HHI) = ${Math.round(hh)}: ${lvl} (common thresholds 1,500 and 2,500).`));
+const top=L3[0],tp=sh(top),role=s==='egypt'?(fl==='M'?tr('الموردين','suppliers'):tr('الأسواق','markets')):tr('الدول','countries');
+if(tp>=50)R.push(tr(`اعتماد مرتفع على ${top[0]} (${tp.toFixed(1)}% من ${fw}): يُنصح بتنويع ${role} وتقييم بدائل من الدول الأسرع نمواً أدناه، مع التحقق من الجودة والدرجة واللوجستيات.`,`High dependence on ${top[0]} (${tp.toFixed(1)}% of ${fw}): consider diversifying ${role} and assess alternatives among the fastest-growing countries below, checking grade, quality and logistics.`));
+else if(hh>=2500)R.push(tr(`التركّز مرتفع بين ${role}: راقب مخاطر الإمداد والسياسات التجارية للدول الكبرى.`,`Concentration among ${role} is high: monitor supply and trade-policy risk in the largest countries.`));
+else R.push(tr(`التركّز ${lvl}: القاعدة متنوعة نسبياً، ويكفي متابعة التغيرات السنوية.`,`Concentration is ${lvl}: the base is relatively diversified; tracking annual changes is enough.`))}
+if(pn&&!CSEL){const d=[...cn.entries()].filter(([k])=>pn.has(k)).map(([k,o])=>[k,o.v-pn.get(k).v]).sort((a,b)=>b[1]-a[1]);
+if(d.length>1){F.push(tr(`أكبر زيادة: ${d[0][0]} (${M(d[0][1])} دولار)، وأكبر انخفاض: ${d[d.length-1][0]} (${M(d[d.length-1][1])} دولار).`,`Largest increase: ${d[0][0]} (USD ${M(d[0][1])}); largest decline: ${d[d.length-1][0]} (USD ${M(d[d.length-1][1])}).`));
+if(d[0][1]>0)R.push(tr(`تابع ${d[0][0]} كمصدر/سوق صاعد (الأعلى نمواً في ${yc}).`,`Watch ${d[0][0]} as a rising source/market (largest growth in ${yc}).`))}}
+if(isCode(FCSEL)&&cur.w>0){const pr=cur.vw/cur.w;let tx=tr(`متوسط السعر المستنتج ${pr.toFixed(2)} دولار/كجم`,`implied average price USD ${pr.toFixed(2)}/kg`);
+if(prv&&prv.w>0){const pp=(pr/(prv.vw/prv.w)-1)*100;tx+=tr(` (${pc(pp)} عن ${yc-1})`,` (${pc(pp)} vs ${yc-1})`);if(Math.abs(pp)>=15)R.push(tr(`تغيّر السعر المستنتج بأكثر من 15%: راجع شروط التسعير وقارنها بسعر LME قبل التعاقد.`,`Implied price moved by more than 15%: review pricing terms against the LME price before contracting.`))}
+F.push(tx+'.');if(FCSEL.startsWith('7901'))F.push(tr('للمقارنة: سعر LME النقدي ≈ 3.53 دولار/كجم (3 ديسمبر 2026).','For reference: LME cash ≈ USD 3.53/kg (3 Dec 2026).'))}
+if(prv&&gv!==null&&gw!==null){if(gv>0&&gw<gv-5)R.push(tr('نمو القيمة يفوق نمو الوزن: الزيادة مدفوعة بالسعر أكثر من الكمية.','Value grew faster than weight: the increase is price-driven more than volume-driven.'));
+else if(gv>0&&gw>=gv-5)R.push(tr('نمو القيمة مصحوب بنمو مماثل في الوزن: الزيادة مدفوعة بالكمية.','Value growth is matched by weight growth: the increase is volume-driven.'))}
+if(inc)R.push(tr(`السنة الأخيرة (${ys[ys.length-1]}) غير مكتملة التبليغ؛ اعتمدت ${yc} كآخر سنة مكتملة، ولا تقارن بالسنة الأخيرة.`,`The latest year (${ys[ys.length-1]}) is not fully reported; ${yc} is used as the last complete year. Do not compare against the latest year.`));
+if(cur.w===0)R.push(tr('لا توجد أوزان مبلَّغ عنها لهذه الفلاتر؛ اعتمد على القيمة فقط.','No weights reported under these filters; rely on value only.'))
+}else F.push(tr('لا توجد بيانات كافية بهذه الفلاتر.','Not enough data under these filters.'));
+if(FCSEL==='__all'||FCSEL==='__mixed'||FCSEL==='283329'||FCSEL==='283090')R.push(tr('تتضمن هذه الاختيارات أكواداً مختلطة لا تعزل الزنك وحده؛ استخدم «الزنك الأساسي» لقراءة الزنك الخالص.','This selection includes mixed codes that do not isolate zinc; use "Core zinc" to read pure zinc.'));
+const op=STK.opening||STK.total,cp=(op&&STK.cancelled!=null)?STK.cancelled/op*100:null,tl=[...STK.locations].sort((a,b)=>b.t-a.t)[0],ts=STK.locations.reduce((q,x)=>q+x.t,0);
+F.push(tr(`مخزون LME العالمي ${f0(STK.total)} طن (${STK.total_asof}): الأكبر في ${tl.c} (${(tl.t/ts*100).toFixed(1)}%)، ${cp===null?'':'، والـ Warrants الملغاة '+cp.toFixed(1)+'%'}.`,`Global LME stock ${f0(STK.total)} t (${STK.total_asof}): largest in ${tl.c} (${(tl.t/ts*100).toFixed(1)}%)${cp===null?'':'; cancelled warrants '+cp.toFixed(1)+'%'}.`));
+if(cp!==null)R.push(cp<5?tr('نسبة الملغاة منخفضة (<5%): ضغط السحب القريب من المخازن محدود حالياً.','Cancelled share is low (<5%): near-term drawdown pressure from warehouses is limited for now.'):cp>=10?tr('نسبة الملغاة مرتفعة (≥10%): توقع سحباً قريباً من المخازن وراقب علاوات الأسعار.','Cancelled share is high (≥10%): expect near-term drawdowns and watch price premiums.'):tr('نسبة الملغاة متوسطة: تابعها يومياً.','Cancelled share is moderate: track it daily.'));
+(STK.notes[L]||[]).forEach(x=>N.push(x));
+N.push(tr('البيانات إحصاءات جمركية على مستوى الدول فقط؛ لا تتضمن أسماء تجار أو مصنّعين.','The data are country-level customs statistics; they contain no trader or manufacturer names.'));
+N.push(tr('تتأخر الدول في التبليغ لأشهر؛ والأرقام قابلة للمراجعة.','Countries report with a lag of months; figures can be revised.'));
+N.push(tr('أوزان الأكسيد والخامات والرواسب إجمالية، وليست محتوى الزنك الصافي.','Weights for oxide, ores and residues are gross, not contained zinc.'));
+N.push(tr('بيانات المرآة قد تختلف عن أرقام مصر (CIF/FOB وتوقيت التسجيل).','Mirror data may differ from Egypt\'s own figures (CIF/FOB, recording timing).'));
+const put=(id,a)=>{$(id).innerHTML=a.map(x=>'<li>'+esc(x)+'</li>').join('')};put('iF',F);put('iR',R.length?R:[tr('لا توجد توصيات خاصة بهذه الفلاتر.','No specific recommendations for these filters.')]);put('iN',N)}
+function drawStocks(tc,gc,pal){const t=T[L],loc=[...STK.locations].sort((a,b)=>b.t-a.t),ts=loc.reduce((q,x)=>q+x.t,0),op=STK.opening||STK.total,cp=(op&&STK.cancelled!=null)?STK.cancelled/op*100:null,nt=v=>v==null?'—':f0(v)+' t';
+$('stkSub').textContent=tr(`الإجمالي: ${STK.total_asof} | الدرجات والـ Warrants: ${STK.split_asof} | التوزيع حسب البلد: ${STK.loc_asof} | المصادر: ${STK.sources.join('؛ ')}`,`Total: ${STK.total_asof} | Warrants split: ${STK.split_asof} | By country: ${STK.loc_asof} | Sources: ${STK.sources.join('; ')}`);
+$('stkKp').innerHTML=[[t.stk_tot,nt(STK.total)],[t.stk_open,nt(STK.opening)],[t.stk_live,nt(STK.live)],[t.stk_can,nt(STK.cancelled)],[t.stk_cp,cp===null?'—':cp.toFixed(1)+'%']].map(k=>`<div class="k"><span>${k[0]}</span><div>${k[1]}</div></div>`).join('');
+const hasCap=loc.some(x=>x.cap_t);const ds=[{label:t.sth2,data:loc.map(x=>x.t),backgroundColor:pal[0]}];if(hasCap)ds.push({label:t.stk_cap,data:loc.map(x=>x.cap_t||0),backgroundColor:pal[2]});
+const ax={ticks:{color:tc},grid:{color:gc}};
+mk('c3',{type:'bar',data:{labels:loc.map(x=>x.c),datasets:ds},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:t.stk_c1,color:cv('--tx')},legend:{display:hasCap,labels:{color:tc}}},scales:{x:ax,y:ax}}});
+$('stkTb').innerHTML='<table><tr><th>'+t.sth1+'</th><th>'+t.sth2+'</th><th>'+t.sth3+'</th><th>'+t.sth4+'</th><th>'+t.sth5+'</th><th>'+t.sth6+'</th></tr>'+loc.map(x=>`<tr><td>${esc(x.c)}</td><td>${f0(x.t)}</td><td>${(x.t/ts*100).toFixed(1)}</td><td>${x.cap_sqm?'≥ '+f0(x.cap_sqm):'—'}</td><td>${x.cap_t?f0(x.cap_t):'—'}</td><td>${x.cap_t?(x.t/x.cap_t*100).toFixed(1)+'%':'—'}</td></tr>`).join('')+'</table>';
+$('stkNt').textContent=t.stk_nt}
 function draw(){const t=T[L];if(!D.length){$('tb').textContent=t.nodata;return}
-const s=$('fs').value,fl=$('ff').value,c=$('fc').value,y=$('fy').value;FCSEL=c;
-const base=D.filter(r=>r.s===s&&r.fl===fl&&inSel(r,c)&&r.pc!==0);
-const rows=base.filter(r=>!y||r.y==y);
-const agg=new Map();rows.forEach(r=>{const o=agg.get(r.pn)||{v:0,w:0,vw:0};o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;agg.set(r.pn,o)});
-const L2=[...agg.entries()].sort((a,b)=>b[1].v-a[1].v),tot=L2.reduce((q,x)=>q+x[1].v,0),tw=L2.reduce((q,x)=>q+x[1].w,0),vw=L2.reduce((q,x)=>q+x[1].vw,0);
-const t5=L2.slice(0,5).reduce((q,x)=>q+x[1].v,0);
+const s=$('fs').value,fl=$('ff').value,y=$('fy').value,c=$('fc').value;if(c!==FCSEL){FCSEL=c;PREVP=null}
+const bySrc=D.filter(r=>r.s===s&&r.fl===fl&&r.pc!==0),baseP=bySrc.filter(r=>inSel(r,FCSEL)),base=CSEL?baseP.filter(r=>r.pn===CSEL):baseP,iy=a=>a.filter(r=>!y||r.y==y);
+const chips=[];if(FCSEL!=='__core')chips.push(['p',t.chp+': '+prodLabel()]);if(CSEL)chips.push(['c',t.chc+': '+CSEL]);if(y)chips.push(['y',t.chy+': '+y]);
+$('chips').innerHTML=chips.map(x=>`<span class="chip" data-k="${x[0]}">${esc(x[1])}</span>`).join('');
+const agg=sumBy(iy(base),r=>r.pn),L2=[...agg.entries()].sort((a,b)=>b[1].v-a[1].v),tot=L2.reduce((q,x)=>q+x[1].v,0),tw=L2.reduce((q,x)=>q+x[1].w,0),vw=L2.reduce((q,x)=>q+x[1].vw,0),t5=L2.slice(0,5).reduce((q,x)=>q+x[1].v,0);
 $('kp').innerHTML=[[t.k1,f0(tot)],[t.k2,f0(tw/1000)],[t.k3,tw?(vw/tw).toFixed(2):'—'],[t.k4,L2.length],[t.k5,tot?(t5/tot*100).toFixed(1)+'%':'—']].map(k=>`<div class="k"><span>${k[0]}</span><div>${k[1]}</div></div>`).join('');
-const top=L2.slice(0,8).map(x=>x[0]),yrs=[...new Set(base.map(r=>r.y))].sort();
 const tc=cv('--mt'),gc=cv('--bd'),tx=cv('--tx'),pal=PAL[TH];
 if(window.Chart){Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;Chart.defaults.color=tc}
-const ds=top.map((p,i)=>({label:p,backgroundColor:pal[i],data:yrs.map(Y=>base.filter(r=>r.y===Y&&r.pn===p).reduce((q,r)=>q+r.v,0))}));
-ds.push({label:t.oth,backgroundColor:TH==='dark'?'#4A4953':'#CDC3AF',data:yrs.map(Y=>base.filter(r=>r.y===Y&&!top.includes(r.pn)).reduce((q,r)=>q+r.v,0))});
-const ax={ticks:{color:tc},grid:{color:gc}};
-mk('c1',{type:'bar',data:{labels:yrs,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:t.c1,color:tx},legend:{labels:{color:tc}}},scales:{x:{...ax,stacked:true},y:{...ax,stacked:true}}}});
-const t10=L2.slice(0,10);
-mk('c2',{type:'bar',data:{labels:t10.map(x=>x[0]),datasets:[{data:t10.map(x=>x[1].v),backgroundColor:pal[0]}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:t.c2,color:tx}},scales:{x:ax,y:ax}}});
-$('tb').innerHTML='<table><tr><th>'+t.th1+'</th><th>'+t.th2+'</th><th>'+t.th3+'</th><th>'+t.th4+'</th><th>'+t.th5+'</th></tr>'+L2.map(x=>`<tr><td>${esc(x[0])}</td><td>${f0(x[1].v)}</td><td>${x[1].w?f0(x[1].w/1000):'—'}</td><td>${tot?(x[1].v/tot*100).toFixed(1):0}</td><td>${x[1].w?(x[1].vw/x[1].w).toFixed(2):'—'}</td></tr>`).join('')+'</table>';
-$('nt').textContent=(t['n_'+s]||'')+' '+t.n_prod}
+const ax={ticks:{color:tc},grid:{color:gc}},yrs=[...new Set(base.map(r=>r.y))].sort(),oc=TH==='dark'?'#4A4953':'#CDC3AF';
+let ds,ttl;
+if(CSEL){const pr=[...sumBy(base,r=>r.c).entries()].sort((a,b)=>b[1].v-a[1].v).slice(0,8).map(x=>x[0]);
+ds=pr.map((p,i)=>({label:p,backgroundColor:pal[i],data:yrs.map(Y=>base.filter(r=>r.y===Y&&r.c===p).reduce((q,r)=>q+r.v,0))}));
+ds.push({label:t.oth,backgroundColor:oc,data:yrs.map(Y=>base.filter(r=>r.y===Y&&!pr.includes(r.c)).reduce((q,r)=>q+r.v,0))});ttl=t.c1p}
+else{const top=L2.slice(0,8).map(x=>x[0]);
+ds=top.map((p,i)=>({label:p,backgroundColor:pal[i],data:yrs.map(Y=>base.filter(r=>r.y===Y&&r.pn===p).reduce((q,r)=>q+r.v,0))}));
+ds.push({label:t.oth,backgroundColor:oc,data:yrs.map(Y=>base.filter(r=>r.y===Y&&!top.includes(r.pn)).reduce((q,r)=>q+r.v,0))});ttl=t.c1}
+mk('c1',{type:'bar',data:{labels:yrs,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:ttl,color:tx},legend:{labels:{color:tc}}},scales:{x:{...ax,stacked:true},y:{...ax,stacked:true}}}});
+const cAll=[...sumBy(iy(baseP),r=>r.pn).entries()].sort((a,b)=>b[1].v-a[1].v),cTot=cAll.reduce((q,x)=>q+x[1].v,0),t10=cAll.slice(0,10);
+mk('c2',{type:'bar',data:{labels:t10.map(x=>x[0]),datasets:[{data:t10.map(x=>x[1].v),backgroundColor:t10.map(x=>CSEL&&x[0]!==CSEL?oc:pal[0])}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{if(els.length)togC(t10[els[0].index][0])},plugins:{legend:{display:false},title:{display:true,text:t.c2,color:tx}},scales:{x:ax,y:ax}}});
+$('tb').innerHTML='<table><tr><th>'+t.th1+'</th><th>'+t.th2+'</th><th>'+t.th3+'</th><th>'+t.th4+'</th><th>'+t.th5+'</th></tr>'+cAll.map(x=>`<tr data-c="${esc(x[0])}" class="${x[0]===CSEL?'sel':''}"><td>${esc(x[0])}</td><td>${f0(x[1].v)}</td><td>${x[1].w?f0(x[1].w/1000):'—'}</td><td>${cTot?(x[1].v/cTot*100).toFixed(1):0}</td><td>${x[1].w?(x[1].vw/x[1].w).toFixed(2):'—'}</td></tr>`).join('')+'</table>';
+$('nt').textContent=(t['n_'+s]||'')+' '+t.n_prod;
+const cm=sumBy(iy(bySrc.filter(r=>!CSEL||r.pn===CSEL)),r=>r.c),rTot=[...cm.values()].reduce((q,o)=>q+o.v,0);
+$('rf').innerHTML='<table><tr><th>'+t.rc+'</th><th>'+t.rd+'</th><th>'+t.rg+'</th><th>'+t.th2+'</th><th>'+t.th4+'</th></tr>'+CAT.map(c=>{const o=cm.get(c.c)||{v:0};return `<tr data-p="${c.c}" class="${c.c===FCSEL?'sel':''}"><td>${c.c}</td><td>${esc(c[L])}</td><td>${t.grp[c.g]}</td><td>${f0(o.v)}</td><td>${rTot?(o.v/rTot*100).toFixed(1):0}</td></tr>`}).join('')+'</table>';
+insights(base,s,fl);drawStocks(tc,gc,pal)}
 ['fs','ff','fc','fy'].forEach(i=>$(i).onchange=draw);
 $('lg').onclick=()=>setLang(L==='ar'?'en':'ar');
 $('th').onclick=()=>setTheme(TH==='dark'?'light':'dark');
+$('cl').onclick=clearAll;
+$('tb').onclick=e=>{const r=e.target.closest('tr[data-c]');if(r)togC(r.dataset.c)};
+$('rf').onclick=e=>{const r=e.target.closest('tr[data-p]');if(r)selProd(r.dataset.p)};
+$('chips').onclick=e=>{const k=e.target.dataset.k;if(k==='p'){FCSEL=PREVP||'__core';PREVP=null;sync()}else if(k==='c'){CSEL='';draw()}else if(k==='y'){$('fy').value='';draw()}};
 document.documentElement.dataset.theme=TH;
 setLang(L);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
