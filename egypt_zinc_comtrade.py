@@ -319,13 +319,13 @@ tr.sel td{background:var(--c2);color:var(--ac);font-weight:700}
 <label><span data-i="yr"></span><select id="fy"></select></label></div>
 <div id="chips"></div>
 <div class="kp" id="kp"></div>
-<div class="p"><h3 data-i="insT"></h3><div class="sub2" data-i="insD"></div>
-<div class="ins"><div><h4 data-i="fT"></h4><ul id="iF"></ul></div><div><h4 data-i="rT"></h4><ul id="iR"></ul></div><div><h4 data-i="nT"></h4><ul id="iN"></ul></div></div></div>
 <div class="g"><div class="p"><div class="cv"><canvas id="c1"></canvas></div></div><div class="p"><div class="cv"><canvas id="c2"></canvas></div></div></div>
-<div class="p"><h3 data-i="stkT"></h3><div class="sub2" id="stkSub"></div><div class="kp" id="stkKp"></div>
-<div class="g2"><div class="cv2"><canvas id="c3"></canvas></div><div class="tb" id="stkTb"></div></div><div class="n" id="stkNt"></div></div>
 <div class="p"><h3 data-i="ctT"></h3><div class="sub2" data-i="hint"></div><div class="tb" id="tb"></div><div class="n" id="nt"></div></div>
 <div class="p"><h3 data-i="ref"></h3><div class="sub2" data-i="hint"></div><div class="tb" id="rf"></div></div>
+<div class="p"><h3 data-i="stkT"></h3><div class="sub2" id="stkSub"></div><div class="kp" id="stkKp"></div>
+<div class="g2"><div class="cv2"><canvas id="c3"></canvas></div><div class="tb" id="stkTb"></div></div><div class="n" id="stkNt"></div></div>
+<div class="p"><h3 data-i="insT"></h3><div class="sub2" data-i="insD"></div>
+<div class="ins"><div><h4 data-i="fT"></h4><ul id="iF"></ul></div><div><h4 data-i="rT"></h4><ul id="iR"></ul></div><div><h4 data-i="nT"></h4><ul id="iN"></ul></div></div></div>
 <div class="ft" data-i="ft"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
