@@ -79,6 +79,14 @@ def chunks(seq, n):
         yield seq[i:i + n]
 
 
+class AuthError(Exception):
+    """مفتاح Comtrade مرفوض (401/403)"""
+
+
+class QuotaError(Exception):
+    """تجاوز حد الاستخدام (429)"""
+
+
 def pull(key, freq, per, flow, codes, reporter, partner, preview):
     """طلب واحد مع إعادة محاولة. يرجع DataFrame أو None."""
     kw = dict(typeCode="C", freqCode=freq, clCode="HS", period=",".join(per),
@@ -94,49 +102,97 @@ def pull(key, freq, per, flow, codes, reporter, partner, preview):
     for attempt in range(3):
         try:
             df = fn(*args, **kw)
-            return df if df is not None and len(df) else None
+            return (df if df is not None and len(df) else None), False
         except Exception as e:                          # noqa: BLE001
-            print(f"   محاولة {attempt + 1} فشلت: {e}")
+            msg = str(e)
+            low = msg.lower()
+            if "401" in msg or "403" in msg or "subscription key" in low:
+                raise AuthError(msg)                    # لا فائدة من إعادة المحاولة بمفتاح مرفوض
+            if "429" in msg or "too many requests" in low or "quota" in low:
+                raise QuotaError(msg)
+            print(f"   محاولة {attempt + 1} فشلت: {msg[:200]}")
             time.sleep(5 * (attempt + 1))
-    return None
+    return None, True
 
 
 FLOWS_ALL = ["M", "X", "RM", "RX"]    # استيراد، تصدير، إعادة استيراد، إعادة تصدير
 
 
-def fetch_all(a):
+def fetch_all(a, out):
+    """سحب قابل للاستئناف: تُحفظ المهام المنجزة في fetch_state.json ويتوقف السكربت عند نفاد ميزانية الوقت،
+    فيكمل التشغيل التالي ما تبقى. الفترات الحديثة تُحدَّث كل 3 أيام، والقديمة كل 30 يوماً."""
     key = os.environ.get("COMTRADE_KEY", "")
     if not a.preview and not key:
         sys.exit("لم أجد COMTRADE_KEY. اضبطه أو استخدم --preview للتجربة.")
-    today = dt.date.today()
-    plan = [("A", periods("A", a.start or today.year - 6))]
-    if not a.no_monthly:                                # شهري: آخر N سنوات حتى الشهر الحالي، وتتجدد تلقائياً
-        plan.append(("M", periods("M", today.year - (a.monthly_years - 1))))
+    today, t0, budget = dt.date.today(), time.time(), a.time_budget * 60
+    state_f = Path(out) / "fetch_state.json"
+    state = json.loads(state_f.read_text()) if state_f.exists() else {}
+
+    def fresh(k, days=30):
+        ts = state.get(k)
+        return bool(ts) and (today - dt.date.fromisoformat(ts)).days < days
+
+    ann = periods("A", a.start or today.year - 6)
+    plan = []                                           # (التردد، الفترات، تُحدَّث كل تشغيل؟)
+    if len(ann) > 2:
+        plan.append(("A", ann[:-2], False))
+    plan.append(("A", ann[-2:], True))
+    if not a.no_monthly:                                # شهري: آخر N سنوات، تُقسَّم حسب السنة
+        for y in range(today.year - (a.monthly_years - 1), today.year + 1):
+            per = [f"{y}{m:02d}" for m in range(1, 13) if (y, m) <= (today.year, today.month)]
+            if per:
+                plan.append(("M", per, y == today.year))
+    plan.sort(key=lambda x: not x[2])                   # الحديث أولاً حتى لا تضيع ميزانية الوقت على القديم
+
     jobs = [("egypt", EGYPT, None, f) for f in FLOWS_ALL]
     if not a.no_world:                                  # إجمالي كل دولة مع العالم (partner=0)
         jobs += [("world", None, "0", f) for f in FLOWS_ALL]
     if a.mirror:                                        # الشركاء كمُبلِّغين، مصر كشريك
         jobs.append(("mirror", None, EGYPT, "X"))
-    frames, ok = [], False
-    for freq, per_all in plan:
+
+    frames, ok, stopped = [], False, False
+    for freq, per, refresh in plan:
         for source, reporter, partner, flow in jobs:
-            for chunk in chunks(per_all, 12):           # حد الفترات في الطلب الواحد
-                print(f"[{source}/{freq}] flow={flow} {chunk[0]}..{chunk[-1]}")
-                df = pull(key, freq, chunk, flow, a.codes, reporter, partner, a.preview)
+            k = f"{freq}|{source}|{flow}|{per[0]}-{per[-1]}"
+            if fresh(k, 3 if refresh else 30):             # الحديث يُحدَّث كل 3 أيام، والقديم كل 30 يوماً
+                print(f"تخطٍّ (منجز حديثاً): {k}")
+                continue
+            if time.time() - t0 > budget:
+                stopped = True
+                break
+            print(f"[{source}/{freq}] flow={flow} {per[0]}..{per[-1]}")
+            t1 = time.time()
+            try:
+                df, failed = pull(key, freq, per, flow, a.codes, reporter, partner, a.preview)
                 if df is not None:
                     ok = True
-                elif not ok and flow in ("M", "X") and "," in a.codes:
+                elif not ok and not failed and flow in ("M", "X") and "," in a.codes:
                     # قد لا تقبل الواجهة قائمة الأكواد: جرّب كل كود وحده (فقط قبل أول نجاح)
-                    parts = [pull(key, freq, chunk, flow, c, reporter, partner, a.preview)
-                             for c in a.codes.split(",")]
-                    parts = [x for x in parts if x is not None]
-                    df = pd.concat(parts, ignore_index=True) if parts else None
-                if df is not None:
-                    df["source"] = source
-                    frames.append(df)
-                time.sleep(1.2)                         # لطف مع الخادم
+                    res = [pull(key, freq, per, flow, c, reporter, partner, a.preview)[0] for c in a.codes.split(",")]
+                    res = [x for x in res if x is not None]
+                    df = pd.concat(res, ignore_index=True) if res else None
+            except AuthError as e:
+                state_f.write_text(json.dumps(state, indent=1))
+                sys.exit("خطأ مصادقة Comtrade: المفتاح COMTRADE_KEY مرفوض (401). تحقق من المفتاح في بوابة Comtrade "
+                         "وحدّث السر في GitHub (Settings > Secrets > Actions)، ثم أعد التشغيل.\n" + str(e)[:300])
+            except QuotaError as e:
+                print("تجاوز حد الاستخدام عند Comtrade (429): أتوقف الآن وأحفظ ما جُمع، وسيكمل التشغيل التالي. " + str(e)[:150])
+                stopped = True
+                break
+            print(f"   {0 if df is None else len(df)} صف في {time.time() - t1:.0f} ثانية" + (" (فشل)" if failed else ""))
+            if df is not None:
+                df["source"] = source
+                frames.append(df)
+            if not failed and (df is not None or flow in ("RM", "RX")):
+                state[k] = today.isoformat()            # لا نعدّ الفراغ في M/X منجزاً: قد يكون إخفاقاً صامتاً
+            time.sleep(1.2)                             # لطف مع الخادم
+        if stopped:
+            break
+    state_f.write_text(json.dumps(state, indent=1))
+    if stopped:
+        print(f"انتهت ميزانية الوقت ({a.time_budget} دقيقة): سيكمل التشغيل التالي ما تبقى.")
     if not frames:
-        print("لم تُرجع الواجهة بيانات (تحقق من المفتاح/الفترات).")
+        print("لم تُرجع الواجهة بيانات جديدة.")
         return pd.DataFrame()
     return pd.concat(frames, ignore_index=True)
 
@@ -687,6 +743,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--monthly-years", type=int, default=3, help="عدد السنوات الشهرية (الافتراضي 3 ويشمل السنة الحالية)")
     ap.add_argument("--no-monthly", action="store_true")
+    ap.add_argument("--time-budget", type=int, default=35, help="دقائق السحب القصوى في التشغيل الواحد (يستأنف التالي)")
     ap.add_argument("--no-prices", action="store_true", help="لا تجلب أسعار LME")
     ap.add_argument("--start", type=int, help="سنة البداية (الافتراضي: قبل 6 سنوات)")
     ap.add_argument("--codes", default=DEFAULT_CODES)
@@ -702,7 +759,7 @@ def main():
     csv = out / "egypt_zinc.csv"
 
     if not a.render_only:
-        raw = fetch_all(a)
+        raw = fetch_all(a, out)
         if len(raw):
             store = merge_store(clean(raw), csv)
             store.to_csv(csv, index=False)
