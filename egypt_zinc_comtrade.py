@@ -465,6 +465,17 @@ tr.sel td{background:var(--c2);color:var(--ac);font-weight:700}
 .cv2{height:260px;position:relative}
 
 .hide{display:none!important}
+.pk{position:relative;font-size:12px;color:var(--mt);display:flex;flex-direction:column;gap:4px}
+.pkb{font-family:inherit;background:var(--c2);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:7px 10px;font-size:13px;font-weight:500;text-align:start;width:300px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.pkb:after{content:" \25BE";color:var(--ac)}
+.pkp{position:absolute;top:100%;inset-inline-start:0;z-index:30;background:var(--cd);border:1px solid var(--ac);border-radius:8px;padding:10px;width:min(440px,92vw);max-height:62vh;overflow:auto;box-shadow:0 10px 28px rgba(0,0,0,.4);margin-top:4px}
+.pkg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.gb{background:transparent;color:var(--ac);border:1px solid var(--ac);border-radius:999px;padding:3px 11px;font-size:12px;cursor:pointer}
+.gb.on{background:var(--ac);color:var(--acx)}
+.pkh{font-size:11px;color:var(--ac);font-weight:700;margin:8px 0 2px;border-bottom:1px solid var(--bd);padding-bottom:2px}
+.pki{display:flex;gap:8px;align-items:flex-start;padding:4px 2px;cursor:pointer;font-size:13px;color:var(--tx);line-height:1.35}
+.pki input{accent-color:var(--ac);margin-top:3px}
+.pkn{font-size:11px;color:var(--mt);margin:2px 0 4px}
 .srt{display:inline-flex;flex-direction:column;margin-inline-start:5px;vertical-align:middle;line-height:.75}
 .sa{font-size:8px;cursor:pointer;color:var(--mt);padding:1px 3px;font-weight:400}
 .sa:hover,.sa.on{color:var(--ac)}
@@ -472,6 +483,20 @@ tr.sel td{background:var(--c2);color:var(--ac);font-weight:700}
 .yb{background:var(--c2);color:var(--mt);border:1px solid var(--bd);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500}
 .yb.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .pos{color:#7E8F79}.neg{color:#d9776b}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
+.tools .pk{flex-direction:row}
+@media print{
+@page{size:A4 landscape;margin:10mm}
+body{background:#fff!important;color:#000!important}
+.bt,.b,.tools,#chips,.pkp,#ysW,.sub2{display:none!important}
+.hd{border-bottom:2px solid #826837}
+.hd:after{display:none}
+.p,.k{break-inside:avoid;box-shadow:none!important}
+.tb{max-height:none!important;overflow:visible!important}
+.cv{height:260px!important}
+.g,.g2{grid-template-columns:1fr 1fr!important}
+}
 </style></head><body>
 <header class="hd"><div class="hi">
 <img id="lo" alt="Cypro Metal Industries">
@@ -483,10 +508,11 @@ tr.sel td{background:var(--c2);color:var(--ac);font-weight:700}
 <label><span data-i="src"></span><select id="fs"></select></label>
 <label><span data-i="flow"></span><select id="ff"></select></label>
 <label><span data-i="frq"></span><select id="ffq"></select></label>
-<label><span data-i="prod"></span><select id="fc"></select></label>
+<div class="pk"><span data-i="prod"></span><button type="button" id="pkb" class="pkb"></button><div id="pkp" class="pkp hide"></div></div>
 <label id="fyW"><span data-i="yr"></span><select id="fy"></select></label>
 <label id="ysW" class="hide"><span data-i="yrs"></span><div class="ysb" id="ys"></div></label>
 <label id="fmW" class="hide"><span data-i="met"></span><select id="fm"></select></label></div>
+<div class="tools"><button type="button" id="bEm" class="o"></button><button type="button" id="bCp" class="o"></button><span class="pk"><button type="button" id="bPp" class="o"></button><div id="ppP" class="pkp hide"></div></span><button type="button" id="bXl" class="o"></button><button type="button" id="bPd" class="o"></button></div>
 <div id="chips"></div>
 <div class="p"><h3 data-i="pxT"></h3><div class="sub2" id="pxSub"></div><div class="kp" id="pxk"></div><div class="n" id="pxN"></div></div>
 <div class="kp" id="kp"></div>
@@ -516,8 +542,8 @@ const METAL=new Set(['790111','790112','790120','790200','790310','790390','7904
 const T={
 ar:{ti:'تجارة الزنك: دراسة دولية وتفصيل مصر (UN Comtrade)',upd:'آخر تحديث للوحة:',sub:'القيم بالدولار الأمريكي، والأوزان من حقل الوزن الصافي حين يُبلَّغ.',src:'المصدر',flow:'الاتجاه',prod:'المنتج',yr:'السنة',frq:'العرض',f_a:'سنوي',f_m:'شهري',yrs:'السنوات (اضغط للمقارنة)',met:'المقياس',m_v:'القيمة (USD)',m_w:'الوزن (طن)',m_uv:'السعر المستنتج (USD/كجم)',
 s_world:'عالمي: إجمالي كل دولة مع العالم',s_egypt:'مصر: حسب الدولة الشريكة',s_mirror:'مصر: بيانات المرآة (الشركاء → مصر)',imp:'واردات',exp:'صادرات',rimp:'إعادة استيراد',rexp:'إعادة تصدير',ally:'كل السنوات',
-g_all:'الكل (ALL): كل الأكواد',g_core:'الزنك الأساسي (خام وأكسيد ومعدن وخردة ومسحوق ومنتجات)',g_79:'الفصل 79 فقط (الزنك المعدني ومصنوعاته)',g_other:'منتجات أخرى غنية بالزنك (رواسب، ليثوبون)',g_mixed:'أكواد مختلطة: لا تعزل الزنك وحده (لا تُجمع مع الأساسي)',grp:{core:'أساسي',other:'أخرى غنية بالزنك',mixed:'مختلط'},
-clr:'مسح الفلاتر',hint:'اضغط على أي صف لتصفية اللوحة عليه، واضغط عليه مرة أخرى للعودة. استخدم الأسهم ▲▼ في العناوين الرقمية للترتيب.',chp:'المنتج',chc:'الدولة',chy:'السنة',
+g_all:'الكل (ALL): كل الأكواد',gs:{all:'الكل ALL',core:'الأساسي',79:'فصل 79',other:'غنية بالزنك',mixed:'مختلطة'},pkh:'اختر مجموعة، أو علّم عدة أكواد بحرية (يمكن اختيار أي عدد).',g_core:'الزنك الأساسي (خام وأكسيد ومعدن وخردة ومسحوق ومنتجات)',g_79:'الفصل 79 فقط (الزنك المعدني ومصنوعاته)',g_other:'منتجات أخرى غنية بالزنك (رواسب، ليثوبون)',g_mixed:'أكواد مختلطة: لا تعزل الزنك وحده (لا تُجمع مع الأساسي)',grp:{core:'أساسي',other:'أخرى غنية بالزنك',mixed:'مختلط'},
+clr:'مسح الفلاتر',hint:'اضغط على أي صف لتصفية اللوحة عليه، واضغط عليه مرة أخرى للعودة (Ctrl أو Shift + ضغط لإضافة عدة أكواد). استخدم الأسهم ▲▼ للترتيب.',chp:'المنتج',chc:'الدولة',chy:'السنة',
 ref:'مرجع أكواد HS المستخدمة',rc:'الكود',rd:'الوصف',rg:'المجموعة',th6:'السعر المستنتج (USD/كجم)',th7:'مقابل LME %',
 n_prod:'ملاحظة: أوزان الأكسيد والخامات والرواسب أوزان إجمالية وليست محتوى الزنك الصافي. الأكواد المختلطة تضم معادن أخرى ولا يجوز اعتبارها زنكاً خالصاً.',
 n_flow:'إعادة التصدير/إعادة الاستيراد لا تُبلِّغ بها كل الدول؛ غياب الأرقام لا يعني غياب التجارة.',
@@ -532,11 +558,11 @@ stkT:'مخزون الزنك في مستودعات LME عالمياً',stkH:'مخ
 sth1:'البلد/المنطقة',sth2:'المخزون (طن)',sth3:'الحصة %',sth4:'السعة (م²)',sth5:'السعة (طن)',sth6:'الاستغلال',hs1:'مخزون LME (طن)',hs2:'القيمة بسعر LME (USD)',
 stk_nt:'LME لا تقبل إلا زنك نقاؤه 99.995% فأكثر (سبائك وجامبو)، أي ضمن 790111 حصراً؛ لذا مخزونها كله على هذا الكود وبقية الأكواد غير قابلة للتسليم على LME (صفر). المخزون خارج الـ Warrants غير منشور علناً. سعة المواقع تُنشر بالمتر المربع لكل المعادن فلا تُحسب نسبة استغلال إلا إذا زوّدت السعة بالطن في data/lme_zinc_stocks.csv.',
 insT:'التحليل والتوصيات',insD:'مولّدة تلقائياً من البيانات المحمّلة وفق الفلاتر الحالية؛ إرشادية وليست نصيحة استثمارية.',fT:'أبرز النتائج',rT:'التوصيات',nT:'ملاحظات مهمة',
-mo:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],lg:'English',tm_l:'الوضع الفاتح',tm_d:'الوضع الداكن',ft:'Cypro Metal Industries | المصدر: UN Comtrade وLME'},
+tl_em:'مشاركة بالبريد',tl_cp:'نسخ الرابط',tl_cpd:'تم النسخ ✓',tl_pp:'إرسال إلى عرض تقديمي',tl_xl:'تنزيل Excel',tl_pd:'تنزيل PDF',pp_t:'اختر الأجزاء التي تريد تصديرها:',pp_go:'تصدير PowerPoint',s_kpi:'المؤشرات',s_px:'سعر LME',s_ch:'الرسوم البيانية',s_ct:'جدول الدول',s_rf:'مرجع أكواد HS',s_mp:'المقارنة الشهرية',s_sk:'مخزون LME',s_in:'التحليل والتوصيات',err_lib:'تعذّر تحميل مكتبة التصدير. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.',mail_link:'رابط اللوحة بنفس الفلاتر',mo:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],lg:'English',tm_l:'الوضع الفاتح',tm_d:'الوضع الداكن',ft:'Cypro Metal Industries | المصدر: UN Comtrade وLME'},
 en:{ti:'Zinc Trade: Global Study & Egypt Detail (UN Comtrade)',upd:'Dashboard last updated:',sub:'Values in US dollars; weights from the net-weight field where reported.',src:'Source',flow:'Flow',prod:'Product',yr:'Year',frq:'View',f_a:'Annual',f_m:'Monthly',yrs:'Years (click to compare)',met:'Metric',m_v:'Value (USD)',m_w:'Weight (t)',m_uv:'Implied price (USD/kg)',
 s_world:'World: each country\'s total with the world',s_egypt:'Egypt: by partner country',s_mirror:'Egypt: mirror data (partners → Egypt)',imp:'Imports',exp:'Exports',rimp:'Re-imports',rexp:'Re-exports',ally:'All years',
-g_all:'ALL: every code',g_core:'Core zinc (ores, oxide, metal, scrap, powder, articles)',g_79:'Chapter 79 only (zinc metal & articles)',g_other:'Other zinc-rich products (residues, lithopone)',g_mixed:'Mixed codes: do not isolate zinc (not added to core)',grp:{core:'Core',other:'Other zinc-rich',mixed:'Mixed'},
-clr:'Clear filters',hint:'Click any row to filter the dashboard to it; click again to go back. Use the ▲▼ arrows on numeric headers to sort.',chp:'Product',chc:'Country',chy:'Year',
+g_all:'ALL: every code',gs:{all:'ALL',core:'Core',79:'Ch. 79',other:'Zinc-rich',mixed:'Mixed'},pkh:'Pick a group, or tick any number of codes freely.',g_core:'Core zinc (ores, oxide, metal, scrap, powder, articles)',g_79:'Chapter 79 only (zinc metal & articles)',g_other:'Other zinc-rich products (residues, lithopone)',g_mixed:'Mixed codes: do not isolate zinc (not added to core)',grp:{core:'Core',other:'Other zinc-rich',mixed:'Mixed'},
+clr:'Clear filters',hint:'Click any row to filter the dashboard to it; click again to go back (Ctrl or Shift + click to add several codes). Use the ▲▼ arrows to sort.',chp:'Product',chc:'Country',chy:'Year',
 ref:'HS codes reference',rc:'Code',rd:'Description',rg:'Group',th6:'Implied price (USD/kg)',th7:'vs LME %',
 n_prod:'Note: weights for oxide, ores and residues are gross weights, not contained zinc. Mixed codes include other metals and must not be read as pure zinc.',
 n_flow:'Not every country reports re-exports/re-imports; missing figures do not mean no trade.',
@@ -551,43 +577,55 @@ stkT:'Global zinc stocks in LME warehouses',stkH:'LME stock by HS code',stk_tot:
 sth1:'Country/region',sth2:'Stock (t)',sth3:'Share %',sth4:'Capacity (m²)',sth5:'Capacity (t)',sth6:'Utilisation',hs1:'LME stock (t)',hs2:'Value at LME cash (USD)',
 stk_nt:'LME only accepts zinc of 99.995% purity or better (ingots and jumbos), i.e. HS 790111 exclusively; so all its stock sits on this code and the other codes are not LME-deliverable (zero). Off-warrant stock is not published. Location capacity is published in square metres for all metals, so utilisation is only computed if you supply capacity in tonnes in data/lme_zinc_stocks.csv.',
 insT:'Insights & Recommendations',insD:'Auto-generated from the loaded data under the current filters; indicative, not investment advice.',fT:'Key findings',rT:'Recommendations',nT:'Important notes',
-mo:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],lg:'العربية',tm_l:'Light mode',tm_d:'Dark mode',ft:'Cypro Metal Industries | Source: UN Comtrade & LME'}};
-let FCSEL='__core',PREVP=null,CSEL='',FREQ='A',YSEL=null,MET='v';
+tl_em:'Share by email',tl_cp:'Copy link',tl_cpd:'Copied ✓',tl_pp:'Send to presentation',tl_xl:'Download Excel',tl_pd:'Download PDF',pp_t:'Choose the parts to export:',pp_go:'Export PowerPoint',s_kpi:'KPIs',s_px:'LME price',s_ch:'Charts',s_ct:'Country table',s_rf:'HS codes reference',s_mp:'Monthly comparison',s_sk:'LME stocks',s_in:'Insights & Recommendations',err_lib:'Could not load the export library. Check your internet connection and try again.',mail_link:'Dashboard link with the same filters',mo:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],lg:'العربية',tm_l:'Light mode',tm_d:'Dark mode',ft:'Cypro Metal Industries | Source: UN Comtrade & LME'}};
+let FCSEL='__core',PREVP=null,CSEL='',FREQ='A',YSEL=null,MET='v',SELSET=new Set();
 const SORT={tb:{k:'v',d:-1},rf:{k:'i',d:1},stk:{k:'t',d:-1},hs:{k:'i',d:1}};
 const isCode=c=>/^\d/.test(c);
-const inSel=(r,c)=>c==='__all'?true:c.startsWith('__')?(c==='__79'?r.c.startsWith('79'):G[r.c].g===c.slice(2)):r.c===c;
+const GROUPS={__all:()=>CAT.map(c=>c.c),__core:()=>CAT.filter(c=>c.g==='core').map(c=>c.c),__79:()=>CAT.filter(c=>c.c.startsWith('79')).map(c=>c.c),__other:()=>CAT.filter(c=>c.g==='other').map(c=>c.c),__mixed:()=>CAT.filter(c=>c.g==='mixed').map(c=>c.c)};
+function setSel(v){FCSEL=v;SELSET=new Set(v.startsWith('__')?GROUPS[v]():v.split(','))}
+function normSel(codes){const k=new Set(codes);for(const g of ['__core','__79','__other','__mixed','__all']){const a=GROUPS[g]();if(a.length===k.size&&a.every(x=>k.has(x)))return g}return CAT.map(c=>c.c).filter(c=>k.has(c)).join(',')}
+setSel('__core');
 let L='ar',TH='dark';try{L=localStorage.getItem('lang')||'ar';TH=localStorage.getItem('theme')||'dark'}catch(e){}
 const tr=(a,e)=>L==='ar'?a:e;
 const M=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n))};
 const pc=x=>(x>=0?'+':'')+x.toFixed(1)+'%';
 const fwd=fl=>{const w=T[L][{M:'imp',X:'exp',RM:'rimp',RX:'rexp'}[fl]];return L==='en'?w.toLowerCase():w};
-const prodLabel=()=>isCode(FCSEL)?FCSEL+' - '+G[FCSEL][L]:T[L]['g_'+FCSEL.slice(2)];
+const prodLabel=()=>{if(FCSEL.startsWith('__'))return T[L]['g_'+FCSEL.slice(2)];const a=[...SELSET];return a.length===1?a[0]+' - '+G[a[0]][L]:(a.length<=3?a.join(', '):tr(a.length+' أكواد: '+a.slice(0,2).join(', ')+'…',a.length+' codes: '+a.slice(0,2).join(', ')+'…'))};
 const MY=[...new Set(D.filter(r=>r.f==='M').map(r=>r.y))].sort((a,b)=>a-b);
 const hd=(tb,k,label,num)=>num?`<th>${label}<span class="srt"><b class="sa${SORT[tb].k===k&&SORT[tb].d===1?' on':''}" data-t="${tb}" data-k="${k}" data-d="1">▲</b><b class="sa${SORT[tb].k===k&&SORT[tb].d===-1?' on':''}" data-t="${tb}" data-k="${k}" data-d="-1">▼</b></span></th>`:`<th>${label}</th>`;
 const srt=(a,tb)=>{const{k,d}=SORT[tb],bad=x=>x==null||isNaN(x);return a.sort((p,q)=>{const x=p[k],y=q[k];if(bad(x)&&bad(y))return 0;if(bad(x))return 1;if(bad(y))return -1;return(x-y)*d})};
 function fill(id,pairs,val){const s=$(id);s.innerHTML='';pairs.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o)});
 s.value=pairs.some(p=>String(p[0])===String(val))?val:(pairs[0]?pairs[0][0]:'')}
-function chrome(){const t=T[L];$('th').textContent=TH==='dark'?t.tm_l:t.tm_d;$('lg').textContent=t.lg;$('cl').textContent=t.clr;$('lo').src=LG[TH]}
+function chrome(){const t=T[L];$('th').textContent=TH==='dark'?t.tm_l:t.tm_d;$('lg').textContent=t.lg;$('cl').textContent=t.clr;toolLabels(t);$('lo').src=LG[TH]}
 function refreshFlows(){const s=$('fs').value,cur=$('ff').value,t=T[L];fill('ff',FLW.filter(f=>D.some(r=>r.s===s&&r.fl===f)).map(f=>[f,t[{M:'imp',X:'exp',RM:'rimp',RX:'rexp'}[f]]]),cur||'M')}
 function drawYS(){if(!YSEL)YSEL=new Set(MY.slice(-2));$('ys').innerHTML=MY.map(y=>`<span class="yb${YSEL.has(y)?' on':''}" data-y="${y}">${y}</span>`).join('')}
 function setTheme(x){TH=x;try{localStorage.setItem('theme',x)}catch(e){}document.documentElement.dataset.theme=x;chrome();draw()}
 function setLang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
 document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[l][e.dataset.i]);chrome();
-const k={fs:$('fs').value||'world',fc:FCSEL,fy:$('fy').value||'',ffq:FREQ,fm:MET},t=T[l];
+const k={fs:$('fs').value||'world',fy:$('fy').value||'',ffq:FREQ,fm:MET},t=T[l];
 const ys=[...new Set(D.filter(r=>r.f==='A').map(r=>r.y))].sort().reverse();
 fill('fs',SRC.filter(s=>D.some(r=>r.s===s)).map(s=>[s,t['s_'+s]]),k.fs);
 refreshFlows();
 fill('ffq',[['A',t.f_a]].concat(MY.length?[['M',t.f_m]]:[]),k.ffq);
-fill('fc',[['__all',t.g_all],['__core',t.g_core],['__79',t.g_79],['__other',t.g_other],['__mixed',t.g_mixed]].concat(CAT.map(c=>[c.c,c.c+' - '+c[l]])),k.fc);
+buildPicker();
 fill('fy',[['',t.ally]].concat(ys.map(y=>[String(y),String(y)])),k.fy);
 fill('fm',[['v',t.m_v],['w',t.m_w],['uv',t.m_uv]],k.fm);
 drawYS();draw()}
 function mk(id,c){if(CH[id])CH[id].destroy();CH[id]=new Chart($(id),c)}
-function sync(){$('fc').value=FCSEL;draw()}
-function selProd(code){if(FCSEL===code){FCSEL=PREVP||'__core';PREVP=null}else{if(!isCode(FCSEL))PREVP=FCSEL;FCSEL=code}sync()}
+function buildPicker(){const t=T[L];
+let h='<div class="pkg">'+['__all','__core','__79','__other','__mixed'].map(g=>`<span class="gb" data-g="${g}">${t.gs[g.slice(2)]}</span>`).join('')+'</div><div class="pkn">'+t.pkh+'</div>';
+['core','other','mixed'].forEach(g=>{h+=`<div class="pkh">${t.grp[g]}</div>`+CAT.filter(c=>c.g===g).map(c=>`<label class="pki"><input type="checkbox" value="${c.c}"><span><b>${c.c}</b> ${esc(c[L])}</span></label>`).join('')});
+$('pkp').innerHTML=h;updatePicker()}
+function updatePicker(){document.querySelectorAll('#pkp input').forEach(i=>i.checked=SELSET.has(i.value));document.querySelectorAll('#pkp .gb').forEach(b=>b.classList.toggle('on',b.dataset.g===FCSEL));$('pkb').textContent=prodLabel()}
+function sync(){updatePicker();draw()}
+function selProd(code,multi){
+if(multi){const q=new Set(SELSET);if(q.has(code)){if(q.size>1)q.delete(code)}else q.add(code);setSel(normSel([...q]))}
+else if(SELSET.size===1&&FCSEL===code){setSel(PREVP||'__core');PREVP=null}
+else{if(!(SELSET.size===1&&!FCSEL.startsWith('__')))PREVP=FCSEL;setSel(code)}
+sync()}
 function togC(n){CSEL=CSEL===n?'':n;draw()}
-function clearAll(){FCSEL='__core';PREVP=null;CSEL='';$('fy').value='';sync()}
+function clearAll(){setSel('__core');PREVP=null;CSEL='';$('fy').value='';sync()}
 const sumBy=(rows,key)=>{const m=new Map();rows.forEach(r=>{const k=key(r),o=m.get(k)||{v:0,w:0,vw:0};o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;m.set(k,o)});return m};
 function refPrice(){if(!PX)return null;
 if(FREQ==='A'){const y=$('fy').value;if(y&&PX.annual[y])return{p:PX.annual[y],l:tr('متوسط '+y,'avg '+y)};return{p:PX.cash,l:tr('النقدي '+PX.asof,'cash '+PX.asof)}}
@@ -618,10 +656,10 @@ else R.push(tr(`التركّز ${lvl}: القاعدة متنوعة نسبياً�
 if(pn&&!CSEL){const d=[...cn.entries()].filter(([k])=>pn.has(k)).map(([k,o])=>[k,o.v-pn.get(k).v]).sort((a,b)=>b[1]-a[1]);
 if(d.length>1){F.push(tr(`أكبر زيادة: ${d[0][0]} (${M(d[0][1])} دولار)، وأكبر انخفاض: ${d[d.length-1][0]} (${M(d[d.length-1][1])} دولار).`,`Largest increase: ${d[0][0]} (USD ${M(d[0][1])}); largest decline: ${d[d.length-1][0]} (USD ${M(d[d.length-1][1])}).`));
 if(d[0][1]>0)R.push(tr(`تابع ${d[0][0]} كمصدر/سوق صاعد (الأعلى نمواً في ${yc}).`,`Watch ${d[0][0]} as a rising source/market (largest growth in ${yc}).`))}}
-if(isCode(FCSEL)&&cur.w>0){const pr=cur.vw/cur.w;let tx=tr(`متوسط السعر المستنتج ${pr.toFixed(2)} دولار/كجم`,`implied average price USD ${pr.toFixed(2)}/kg`);
+if(SELSET.size===1&&cur.w>0){const pr=cur.vw/cur.w;let tx=tr(`متوسط السعر المستنتج ${pr.toFixed(2)} دولار/كجم`,`implied average price USD ${pr.toFixed(2)}/kg`);
 if(prv&&prv.w>0){const pp=(pr/(prv.vw/prv.w)-1)*100;tx+=tr(` (${pc(pp)} عن ${yc-1})`,` (${pc(pp)} vs ${yc-1})`);if(Math.abs(pp)>=15)R.push(tr('تغيّر السعر المستنتج بأكثر من 15%: راجع شروط التسعير وقارنها بسعر LME قبل التعاقد.','Implied price moved by more than 15%: review pricing terms against the LME price before contracting.'))}
 F.push(tx+'.');
-if(PX&&METAL.has(FCSEL)&&PX.annual[yc]){const pm=(pr/(PX.annual[yc]/1000)-1)*100;F.push(tr(`السعر المستنتج لـ ${yc} أعلى/أقل من متوسط LME لنفس السنة (${(PX.annual[yc]/1000).toFixed(2)} دولار/كجم) بنحو ${pc(pm)}.`,`${yc} implied price vs the LME average of the same year (USD ${(PX.annual[yc]/1000).toFixed(2)}/kg): ${pc(pm)}.`))}}
+if(PX&&METAL.has([...SELSET][0])&&PX.annual[yc]){const pm=(pr/(PX.annual[yc]/1000)-1)*100;F.push(tr(`السعر المستنتج لـ ${yc} أعلى/أقل من متوسط LME لنفس السنة (${(PX.annual[yc]/1000).toFixed(2)} دولار/كجم) بنحو ${pc(pm)}.`,`${yc} implied price vs the LME average of the same year (USD ${(PX.annual[yc]/1000).toFixed(2)}/kg): ${pc(pm)}.`))}}
 if(prv&&gv!==null&&gw!==null){if(gv>0&&gw<gv-5)R.push(tr('نمو القيمة يفوق نمو الوزن: الزيادة مدفوعة بالسعر أكثر من الكمية.','Value grew faster than weight: the increase is price-driven more than volume-driven.'));
 else if(gv>0&&gw>=gv-5)R.push(tr('نمو القيمة مصحوب بنمو مماثل في الوزن: الزيادة مدفوعة بالكمية.','Value growth is matched by weight growth: the increase is volume-driven.'))}
 if(inc)R.push(tr(`السنة الأخيرة (${ys[ys.length-1]}) غير مكتملة التبليغ؛ اعتمدت ${yc} كآخر سنة مكتملة، ولا تقارن بالسنة الأخيرة.`,`The latest year (${ys[ys.length-1]}) is not fully reported; ${yc} is used as the last complete year. Do not compare against the latest year.`));
@@ -638,7 +676,7 @@ else F.push(tr(`حتى ${T.ar.mo[mL-1]} ${yy}: القيمة ${M(a)} دولار (
 const mm=new Map();baseM.filter(r=>r.y===yy).forEach(r=>mm.set(r.m,(mm.get(r.m)||0)+r.v));const pk=[...mm.entries()].sort((x,z)=>z[1]-x[1])[0];
 if(pk)F.push(tr(`أعلى شهر في ${yy}: ${T.ar.mo[pk[0]-1]} (${M(pk[1])} دولار).`,`Peak month in ${yy}: ${T.en.mo[pk[0]-1]} (USD ${M(pk[1])}).`));
 if(mL<Math.max(...baseM.filter(r=>r.y===yy).map(r=>r.m)))R.push(tr(`الأشهر الأخيرة في ${yy} غير مكتملة التبليغ؛ اعتمدت المقارنة حتى ${T.ar.mo[mL-1]} فقط.`,`The latest months of ${yy} are incompletely reported; the comparison stops at ${T.en.mo[mL-1]}.`))}
-if(FCSEL==='__all'||FCSEL==='__mixed'||FCSEL==='283329'||FCSEL==='283090')R.push(tr('تتضمن هذه الاختيارات أكواداً مختلطة لا تعزل الزنك وحده؛ استخدم «الزنك الأساسي» لقراءة الزنك الخالص.','This selection includes mixed codes that do not isolate zinc; use "Core zinc" to read pure zinc.'));
+if([...SELSET].some(c=>G[c].g==='mixed'))R.push(tr('تتضمن هذه الاختيارات أكواداً مختلطة لا تعزل الزنك وحده؛ استخدم «الزنك الأساسي» لقراءة الزنك الخالص.','This selection includes mixed codes that do not isolate zinc; use "Core zinc" to read pure zinc.'));
 if(fl==='RM'||fl==='RX')N.push(T[L].n_flow);
 if(PX){const dc=(PX.cash/PX.prev_cash-1)*100;F.push(tr(`سعر LME النقدي ${f0(PX.cash)} دولار/طن (${PX.asof}) ${pc(dc)} عن اليوم السابق، و3 أشهر ${f0(PX.m3)}.`,`LME cash ${f0(PX.cash)} USD/t (${PX.asof}), ${pc(dc)} vs previous day; 3-month ${f0(PX.m3)}.`));
 if(PX.m3<PX.cash)R.push(tr('المنحنى مقلوب (3 أشهر أقل من النقدي): تشير السوق لندرة فورية؛ راجع توقيت الشراء الفوري مقابل الآجل.','Backwardation (3M below cash): the market signals near-term tightness; review spot vs forward purchase timing.'))}
@@ -650,7 +688,7 @@ N.push(tr('البيانات إحصاءات جمركية على مستوى الد
 N.push(tr('تتأخر الدول في التبليغ لأشهر؛ والأرقام قابلة للمراجعة.','Countries report with a lag of months; figures can be revised.'));
 N.push(tr('أوزان الأكسيد والخامات والرواسب إجمالية، وليست محتوى الزنك الصافي.','Weights for oxide, ores and residues are gross, not contained zinc.'));
 N.push(tr('بيانات المرآة قد تختلف عن أرقام مصر (CIF/FOB وتوقيت التسجيل).','Mirror data may differ from Egypt\'s own figures (CIF/FOB, recording timing).'));
-const put=(id,a)=>{$(id).innerHTML=a.map(x=>'<li>'+esc(x)+'</li>').join('')};put('iF',F);put('iR',R.length?R:[tr('لا توجد توصيات خاصة بهذه الفلاتر.','No specific recommendations for these filters.')]);put('iN',N)}
+LAST.ins={F,R,N};const put=(id,a)=>{$(id).innerHTML=a.map(x=>'<li>'+esc(x)+'</li>').join('')};put('iF',F);put('iR',R.length?R:[tr('لا توجد توصيات خاصة بهذه الفلاتر.','No specific recommendations for these filters.')]);put('iN',N)}
 function drawPx(ref,uv){const t=T[L];
 if(!PX){$('pxSub').textContent='';$('pxk').innerHTML='';$('pxN').textContent=t.pxNo;return}
 const dc=(PX.cash/PX.prev_cash-1)*100,k=(a,b,cl)=>`<div class="k"><span>${a}</span><div${cl?` class="${cl}"`:''}>${b}</div></div>`;
@@ -659,9 +697,9 @@ const prem=(uv&&ref)?(uv/(ref.p/1000)-1)*100:null;
 $('pxk').innerHTML=k(t.px_c,f0(PX.cash))+k(t.px_k,(PX.cash/1000).toFixed(3))+k(t.px_3,f0(PX.m3))+k(t.px_d,pc(dc),dc>=0?'pos':'neg')+(ref?k(t.px_ref+' - '+ref.l,f0(ref.p)):'')+k(t.px_sel,uv?uv.toFixed(2):'—')+k(t.px_pr,prem===null?'—':pc(prem),prem===null?'':(prem>=0?'pos':'neg'));
 $('pxN').textContent=t.pxN}
 function drawStocks(tc,gc,pal){const t=T[L],loc=STK.locations.map(x=>({c:x.c,t:x.t,cap_sqm:x.cap_sqm,cap_t:x.cap_t,ut:x.cap_t?x.t/x.cap_t*100:null})),ts=loc.reduce((q,x)=>q+x.t,0);
-loc.forEach(x=>x.sh=ts?x.t/ts*100:0);srt(loc,'stk');
+loc.forEach(x=>x.sh=ts?x.t/ts*100:0);srt(loc,'stk');LAST.loc=loc;
 const op=STK.opening||STK.total,cp=(op&&STK.cancelled!=null)?STK.cancelled/op*100:null,nt=v=>v==null?'—':f0(v)+' t';
-const selS=CAT.filter(c=>inSel({c:c.c},FCSEL)).reduce((q,c)=>q+(c.c==='790111'?STK.total:0),0),pxv=PX?PX.cash:null;
+const selS=CAT.filter(c=>SELSET.has(c.c)).reduce((q,c)=>q+(c.c==='790111'?STK.total:0),0),pxv=PX?PX.cash:null;
 $('stkSub').textContent=tr(`الإجمالي: ${STK.total_asof} | الدرجات والـ Warrants: ${STK.split_asof} | التوزيع حسب البلد: ${STK.loc_asof} | المصادر: ${STK.sources.join('؛ ')}`,`Total: ${STK.total_asof} | Warrants split: ${STK.split_asof} | By country: ${STK.loc_asof} | Sources: ${STK.sources.join('; ')}`);
 const kk=(a,b)=>`<div class="k"><span>${a}</span><div>${b}</div></div>`;
 $('stkKp').innerHTML=kk(t.stk_tot,nt(STK.total))+kk(t.stk_sel,nt(selS))+kk(t.stk_val,pxv?f0(selS*pxv):'—')+kk(t.stk_open,nt(STK.opening))+kk(t.stk_live,nt(STK.live))+kk(t.stk_can,nt(STK.cancelled))+kk(t.stk_cp,cp===null?'—':cp.toFixed(1)+'%');
@@ -669,21 +707,22 @@ const hasCap=loc.some(x=>x.cap_t),ds=[{label:t.sth2,data:loc.map(x=>x.t),backgro
 const ax={ticks:{color:tc},grid:{color:gc}};
 mk('c3',{type:'bar',data:{labels:loc.map(x=>x.c),datasets:ds},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:t.stk_c1,color:cv('--tx')},legend:{display:hasCap,labels:{color:tc}}},scales:{x:ax,y:ax}}});
 $('stkTb').innerHTML='<table><tr>'+hd('stk','c',t.sth1,false)+hd('stk','t',t.sth2,true)+hd('stk','sh',t.sth3,true)+hd('stk','cap_sqm',t.sth4,true)+hd('stk','cap_t',t.sth5,true)+hd('stk','ut',t.sth6,true)+'</tr>'+loc.map(x=>`<tr><td>${esc(x.c)}</td><td>${f0(x.t)}</td><td>${x.sh.toFixed(1)}</td><td>${x.cap_sqm?'≥ '+f0(x.cap_sqm):'—'}</td><td>${x.cap_t?f0(x.cap_t):'—'}</td><td>${x.ut!=null?x.ut.toFixed(1)+'%':'—'}</td></tr>`).join('')+'</table>';
-const hs=CAT.map((c,i)=>{const q=c.c==='790111'?STK.total:0;return{i,c:c.c,d:c[L],t:q,val:pxv?q*pxv:null}});srt(hs,'hs');
+const hs=CAT.map((c,i)=>{const q=c.c==='790111'?STK.total:0;return{i,c:c.c,d:c[L],t:q,val:pxv?q*pxv:null}});srt(hs,'hs');LAST.hs=hs;
 $('hsTb').innerHTML='<table><tr>'+hd('hs','i',t.rc,false)+hd('hs','d',t.rd,false)+hd('hs','t',t.hs1,true)+hd('hs','val',t.hs2,true)+'</tr>'+hs.map(x=>`<tr${x.t?' class="sel"':''}><td>${x.c}</td><td>${esc(x.d)}</td><td>${f0(x.t)}</td><td>${x.val==null?'—':f0(x.val)}</td></tr>`).join('')+'</table>';
 $('stkNt').textContent=t.stk_nt}
 function draw(){const t=T[L];if(!D.length){$('tb').textContent=t.nodata;return}
 FREQ=$('ffq').value||'A';MET=$('fm').value||'v';if(!YSEL)YSEL=new Set(MY.slice(-2));
 const mo=FREQ==='M';['fyW'].forEach(i=>$(i).classList.toggle('hide',mo));['ysW','fmW','mpP'].forEach(i=>$(i).classList.toggle('hide',!mo));
-const s=$('fs').value,fl=$('ff').value,y=$('fy').value,c=$('fc').value;if(c!==FCSEL){FCSEL=c;PREVP=null}
-const bySrc=D.filter(r=>r.s===s&&r.fl===fl&&r.f===FREQ),baseP=bySrc.filter(r=>inSel(r,FCSEL)),base=CSEL?baseP.filter(r=>r.pn===CSEL):baseP;
+const s=$('fs').value,fl=$('ff').value,y=$('fy').value;
+const bySrc=D.filter(r=>r.s===s&&r.fl===fl&&r.f===FREQ),baseP=bySrc.filter(r=>SELSET.has(r.c)),base=CSEL?baseP.filter(r=>r.pn===CSEL):baseP;
 const iy=mo?a=>a.filter(r=>YSEL.has(r.y)):a=>a.filter(r=>!y||r.y==y);
 const chips=[];if(FCSEL!=='__core')chips.push(['p',t.chp+': '+prodLabel()]);if(CSEL)chips.push(['c',t.chc+': '+CSEL]);if(y&&!mo)chips.push(['y',t.chy+': '+y]);
 $('chips').innerHTML=chips.map(x=>`<span class="chip" data-k="${x[0]}">${esc(x[1])}</span>`).join('');
 const scope=iy(base),agg=sumBy(scope,r=>r.pn),L2=[...agg.entries()].sort((a,b)=>b[1].v-a[1].v),tot=L2.reduce((q,x)=>q+x[1].v,0),tw=L2.reduce((q,x)=>q+x[1].w,0),vw=L2.reduce((q,x)=>q+x[1].vw,0),t5=L2.slice(0,5).reduce((q,x)=>q+x[1].v,0);
+LAST.scope=scope;LAST.ctx={s,fl,y,mo};LAST.kpi=[[t.k1,tot,f0(tot)],[t.k2,tw/1000,f0(tw/1000)],[t.k3,tw?vw/tw:null,tw?(vw/tw).toFixed(2):'—'],[t.k4,L2.length,String(L2.length)],[t.k5,tot?t5/tot*100:null,tot?(t5/tot*100).toFixed(1)+'%':'—']];
 $('kp').innerHTML=[[t.k1,f0(tot)],[t.k2,f0(tw/1000)],[t.k3,tw?(vw/tw).toFixed(2):'—'],[t.k4,L2.length],[t.k5,tot?(t5/tot*100).toFixed(1)+'%':'—']].map(k=>`<div class="k"><span>${k[0]}</span><div>${k[1]}</div></div>`).join('');
 const tc=cv('--mt'),gc=cv('--bd'),tx=cv('--tx'),pal=PAL[TH],oc=TH==='dark'?'#4A4953':'#CDC3AF',ax={ticks:{color:tc},grid:{color:gc}};
-if(window.Chart){Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;Chart.defaults.color=tc}
+if(window.Chart){Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;Chart.defaults.color=tc;Chart.defaults.animation=false}
 const ref=refPrice(),mrows=scope.filter(r=>METAL.has(r.c)),mS=mrows.reduce((q,r)=>q+r.w,0),mV=mrows.filter(r=>r.w>0).reduce((q,r)=>q+r.v,0);
 drawPx(ref,mS>0?mV/mS:null);
 // ---- chart 1 ----
@@ -695,7 +734,7 @@ else{const top=L2.slice(0,8).map(x=>x[0]);
 ds=top.map((p,i)=>({label:p,backgroundColor:pal[i],data:yrs.map(Y=>base.filter(r=>r.y===Y&&r.pn===p).reduce((q,r)=>q+r.v,0))}));
 ds.push({label:t.oth,backgroundColor:oc,data:yrs.map(Y=>base.filter(r=>r.y===Y&&!top.includes(r.pn)).reduce((q,r)=>q+r.v,0))});ttl=t.c1}
 mk('c1',{type:'bar',data:{labels:yrs,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:ttl,color:tx},legend:{labels:{color:tc}}},scales:{x:{...ax,stacked:true},y:{...ax,stacked:true}}}});
-$('mpTb').innerHTML=''}
+$('mpTb').innerHTML='';LAST.piv=null}
 else{const ysA=[...YSEL].sort((a,b)=>a-b),mm=new Map();
 scope.forEach(r=>{const k=r.y*100+r.m,o=mm.get(k)||{v:0,w:0,vw:0};o.v+=r.v;o.w+=r.w;if(r.w>0)o.vw+=r.v;mm.set(k,o)});
 const mv=(Y,m)=>{const o=mm.get(Y*100+m);if(!o)return null;return MET==='v'?o.v:MET==='w'?o.w/1000:(o.w>0?o.vw/o.w:null)},months=[1,2,3,4,5,6,7,8,9,10,11,12],mlab=T[L].mo;
@@ -704,37 +743,121 @@ if(MET==='uv'&&PX)ysA.forEach((Y,i)=>{if(months.some(m=>PX.monthly[Y*100+m]))ds.
 mk('c1',{type:'line',data:{labels:mlab,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:t['m_'+MET]+' - '+ysA.join(' / '),color:tx},legend:{labels:{color:tc}}},scales:{x:ax,y:ax}}});
 const fv=v=>v==null?'—':(MET==='uv'?v.toFixed(2):f0(v)),dl=(a,b)=>(a!=null&&b!=null&&b>0)?(a/b-1)*100:null,cl=d=>d==null?'—':`<span class="${d>=0?'pos':'neg'}">${pc(d)}</span>`;
 let hdr='<tr><th>'+t.mon+'</th>'+ysA.map(Y=>`<th>${Y}</th>`).join('')+(ysA.length>1?`<th>${t.chg} (${ysA[ysA.length-1]} / ${ysA[ysA.length-2]})</th>`:'')+'</tr>',body='';
-months.forEach((m,i)=>{const vs=ysA.map(Y=>mv(Y,m));body+=`<tr><td>${mlab[i]}</td>`+vs.map(v=>`<td>${fv(v)}</td>`).join('')+(ysA.length>1?`<td>${cl(dl(vs[vs.length-1],vs[vs.length-2]))}</td>`:'')+'</tr>'});
+const pv=[];months.forEach((m,i)=>{const vs=ysA.map(Y=>mv(Y,m));pv.push([mlab[i],...vs]);body+=`<tr><td>${mlab[i]}</td>`+vs.map(v=>`<td>${fv(v)}</td>`).join('')+(ysA.length>1?`<td>${cl(dl(vs[vs.length-1],vs[vs.length-2]))}</td>`:'')+'</tr>'});
 const tv=Y=>{let a=0,b=0,c2=0;months.forEach(m=>{const o=mm.get(Y*100+m);if(o){a+=o.v;b+=o.w;if(o.w>0)c2+=o.v}});return MET==='v'?a:MET==='w'?b/1000:(b>0?c2/b:null)};
 const lastY=ysA[ysA.length-1],prevY=ysA[ysA.length-2];let common=null;
 if(ysA.length>1){let a=0,b=0,aw=0,bw=0,ac=0,bc=0;months.forEach(m=>{const x=mm.get(lastY*100+m),z=mm.get(prevY*100+m);if(x&&z){a+=x.v;b+=z.v;aw+=x.w;bw+=z.w;if(x.w>0)ac+=x.v;if(z.w>0)bc+=z.v}});
 common=MET==='v'?dl(a,b):MET==='w'?dl(aw,bw):(aw>0&&bw>0?dl(ac/aw,bc/bw):null)}
 body+=`<tr class="sel"><td>${t.tot}</td>`+ysA.map(Y=>`<td>${fv(tv(Y))}</td>`).join('')+(ysA.length>1?`<td>${cl(common)}</td>`:'')+'</tr>';
-$('mpTb').innerHTML='<table>'+hdr+body+'</table>';$('mpSub').textContent=t['m_'+MET]+' | '+prodLabel()+(CSEL?' | '+CSEL:'');$('mpN').textContent=t.mpN+' '+tr('التغير في الإجمالي محسوب على الأشهر المشتركة فقط.','The total change uses common months only.')}
+$('mpTb').innerHTML='<table>'+hdr+body+'</table>';LAST.piv={h:[t.mon,...ysA.map(String)],rows:pv,tot:[t.tot,...ysA.map(Y=>tv(Y))]};$('mpSub').textContent=t['m_'+MET]+' | '+prodLabel()+(CSEL?' | '+CSEL:'');$('mpN').textContent=t.mpN+' '+tr('التغير في الإجمالي محسوب على الأشهر المشتركة فقط.','The total change uses common months only.')}
 // ---- chart 2 + country table ----
 const cAll=[...sumBy(iy(baseP),r=>r.pn).entries()].sort((a,b)=>b[1].v-a[1].v),cTot=cAll.reduce((q,x)=>q+x[1].v,0),t10=cAll.slice(0,10);
 mk('c2',{type:'bar',data:{labels:t10.map(x=>x[0]),datasets:[{data:t10.map(x=>x[1].v),backgroundColor:t10.map(x=>CSEL&&x[0]!==CSEL?oc:pal[0])}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{if(els.length)togC(t10[els[0].index][0])},plugins:{legend:{display:false},title:{display:true,text:t.c2,color:tx}},scales:{x:ax,y:ax}}});
-const cr=cAll.map(([n,o])=>({n,v:o.v,w:o.w,sh:cTot?o.v/cTot*100:0,uv:o.w?o.vw/o.w:null}));srt(cr,'tb');
+const cr=cAll.map(([n,o])=>({n,v:o.v,w:o.w,sh:cTot?o.v/cTot*100:0,uv:o.w?o.vw/o.w:null}));srt(cr,'tb');LAST.cr=cr;
 $('tb').innerHTML='<table><tr>'+hd('tb','n',t.th1,false)+hd('tb','v',t.th2,true)+hd('tb','w',t.th3,true)+hd('tb','sh',t.th4,true)+hd('tb','uv',t.th5,true)+'</tr>'+cr.map(x=>`<tr data-c="${esc(x.n)}" class="${x.n===CSEL?'sel':''}"><td>${esc(x.n)}</td><td>${f0(x.v)}</td><td>${x.w?f0(x.w/1000):'—'}</td><td>${x.sh.toFixed(1)}</td><td>${x.uv!=null?x.uv.toFixed(2):'—'}</td></tr>`).join('')+'</table>';
 $('nt').textContent=(cr.length?'':t.nodata+' ')+(t['n_'+s]||'')+' '+t.n_prod+((fl==='RM'||fl==='RX')?' '+t.n_flow:'');
 // ---- HS reference (with LME comparison) ----
 const cm=sumBy(iy(bySrc.filter(r=>!CSEL||r.pn===CSEL)),r=>r.c),rTot=[...cm.values()].reduce((q,o)=>q+o.v,0);
-const rr=CAT.map((c,i)=>{const o=cm.get(c.c)||{v:0,w:0,vw:0},uv=o.w>0?o.vw/o.w:null,pr=(ref&&uv&&METAL.has(c.c))?(uv/(ref.p/1000)-1)*100:null;return{i,c:c.c,d:c[L],g:t.grp[c.g],v:o.v,sh:rTot?o.v/rTot*100:0,uv,pr}});srt(rr,'rf');
-$('rf').innerHTML='<table><tr>'+hd('rf','i',t.rc,false)+hd('rf','d',t.rd,false)+hd('rf','g',t.rg,false)+hd('rf','v',t.th2,true)+hd('rf','sh',t.th4,true)+hd('rf','uv',t.th6,true)+hd('rf','pr',t.th7,true)+'</tr>'+rr.map(x=>`<tr data-p="${x.c}" class="${x.c===FCSEL?'sel':''}"><td>${x.c}</td><td>${esc(x.d)}</td><td>${x.g}</td><td>${f0(x.v)}</td><td>${x.sh.toFixed(1)}</td><td>${x.uv!=null?x.uv.toFixed(2):'—'}</td><td>${x.pr!=null?pc(x.pr):'—'}</td></tr>`).join('')+'</table>';
-const baseA=D.filter(r=>r.s===s&&r.fl===fl&&r.f==='A'&&inSel(r,FCSEL)&&(!CSEL||r.pn===CSEL)),baseM=D.filter(r=>r.s===s&&r.fl===fl&&r.f==='M'&&inSel(r,FCSEL)&&(!CSEL||r.pn===CSEL));
-insights(baseA,baseM,s,fl);drawStocks(tc,gc,pal)}
-['fc','fy','ffq','fm'].forEach(i=>$(i).onchange=draw);
+const rr=CAT.map((c,i)=>{const o=cm.get(c.c)||{v:0,w:0,vw:0},uv=o.w>0?o.vw/o.w:null,pr=(ref&&uv&&METAL.has(c.c))?(uv/(ref.p/1000)-1)*100:null;return{i,c:c.c,d:c[L],g:t.grp[c.g],v:o.v,sh:rTot?o.v/rTot*100:0,uv,pr}});srt(rr,'rf');LAST.rr=rr;
+$('rf').innerHTML='<table><tr>'+hd('rf','i',t.rc,false)+hd('rf','d',t.rd,false)+hd('rf','g',t.rg,false)+hd('rf','v',t.th2,true)+hd('rf','sh',t.th4,true)+hd('rf','uv',t.th6,true)+hd('rf','pr',t.th7,true)+'</tr>'+rr.map(x=>`<tr data-p="${x.c}" class="${(!FCSEL.startsWith('__')&&SELSET.has(x.c))?'sel':''}"><td>${x.c}</td><td>${esc(x.d)}</td><td>${x.g}</td><td>${f0(x.v)}</td><td>${x.sh.toFixed(1)}</td><td>${x.uv!=null?x.uv.toFixed(2):'—'}</td><td>${x.pr!=null?pc(x.pr):'—'}</td></tr>`).join('')+'</table>';
+const baseA=D.filter(r=>r.s===s&&r.fl===fl&&r.f==='A'&&SELSET.has(r.c)&&(!CSEL||r.pn===CSEL)),baseM=D.filter(r=>r.s===s&&r.fl===fl&&r.f==='M'&&SELSET.has(r.c)&&(!CSEL||r.pn===CSEL));
+insights(baseA,baseM,s,fl);drawStocks(tc,gc,pal);saveHash()}
+['fy','ffq','fm'].forEach(i=>$(i).onchange=draw);
 $('fs').onchange=()=>{refreshFlows();draw()};$('ff').onchange=draw;
 $('lg').onclick=()=>setLang(L==='ar'?'en':'ar');
 $('th').onclick=()=>setTheme(TH==='dark'?'light':'dark');
 $('cl').onclick=clearAll;
 $('tb').onclick=e=>{const r=e.target.closest('tr[data-c]');if(r)togC(r.dataset.c)};
-$('rf').onclick=e=>{const r=e.target.closest('tr[data-p]');if(r)selProd(r.dataset.p)};
-$('chips').onclick=e=>{const k=e.target.dataset.k;if(k==='p'){FCSEL=PREVP||'__core';PREVP=null;sync()}else if(k==='c'){CSEL='';draw()}else if(k==='y'){$('fy').value='';draw()}};
+$('rf').onclick=e=>{const r=e.target.closest('tr[data-p]');if(r)selProd(r.dataset.p,e.ctrlKey||e.metaKey||e.shiftKey)};
+$('chips').onclick=e=>{const k=e.target.dataset.k;if(k==='p'){setSel(PREVP||'__core');PREVP=null;sync()}else if(k==='c'){CSEL='';draw()}else if(k==='y'){$('fy').value='';draw()}};
 $('ys').onclick=e=>{const y=+e.target.dataset.y;if(!y)return;if(YSEL.has(y)){if(YSEL.size>1)YSEL.delete(y)}else YSEL.add(y);drawYS();draw()};
+$('pkb').onclick=()=>$('pkp').classList.toggle('hide');
+$('pkp').onclick=e=>{const g=e.target.closest('.gb');if(g){setSel(g.dataset.g);PREVP=null;sync()}};
+$('pkp').onchange=e=>{const q=[...document.querySelectorAll('#pkp input:checked')].map(i=>i.value);setSel(q.length?normSel(q):'__core');PREVP=null;sync()};
+document.addEventListener('click',e=>{if(!e.target.closest('.pk'))$('pkp').classList.add('hide')});
 document.addEventListener('click',e=>{const b=e.target.closest('.sa');if(b){SORT[b.dataset.t]={k:b.dataset.k,d:+b.dataset.d};draw()}});
 document.documentElement.dataset.theme=TH;
-setLang(L);
+const LAST={},UPD='__UPDATED__',LIBS={};
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',PPT_URL='https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+const loadLib=u=>LIBS[u]||(LIBS[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete LIBS[u];no(new Error(u))};document.head.appendChild(s)}));
+const FLN={M:'imp',X:'exp',RM:'rimp',RX:'rexp'};
+function buildPpt(){const t=T[L],prev=new Set([...document.querySelectorAll('#ppP input:checked')].map(i=>i.value)),first=!$('ppP').children.length;
+$('ppP').innerHTML='<div class="pkn">'+t.pp_t+'</div>'+[['kpi',t.s_kpi],['px',t.s_px],['ch',t.s_ch],['ct',t.s_ct],['rf',t.s_rf],['mp',t.s_mp],['sk',t.s_sk],['in',t.s_in]].map(([k,l])=>`<label class="pki" data-k="${k}"><input type="checkbox" value="${k}"${first||prev.has(k)?' checked':''}><span>${l}</span></label>`).join('')+'<button type="button" id="ppGo" style="margin-top:8px">'+t.pp_go+'</button>'}
+function toolLabels(t){$('bEm').textContent='✉ '+t.tl_em;$('bCp').textContent=t.tl_cp;$('bPp').textContent=t.tl_pp+' ▾';$('bXl').textContent=t.tl_xl;$('bPd').textContent=t.tl_pd;buildPpt()}
+function ctxLines(){const t=T[L],s=$('fs').value,fl=$('ff').value,a=[[t.src,t['s_'+s]],[t.flow,t[FLN[fl]]],[t.frq,FREQ==='M'?t.f_m:t.f_a],[t.prod,prodLabel()]];
+if(CSEL)a.push([t.chc,CSEL]);if(FREQ==='A'){if($('fy').value)a.push([t.yr,$('fy').value])}else a.push([t.yrs,[...YSEL].sort().join(', ')+' ('+t['m_'+MET]+')']);return a}
+function saveHash(){const p=new URLSearchParams();p.set('s',$('fs').value);p.set('f',$('ff').value);p.set('v',FREQ);p.set('p',FCSEL.startsWith('__')?FCSEL:[...SELSET].join(','));
+if(CSEL)p.set('c',CSEL);if($('fy').value)p.set('y',$('fy').value);if(FREQ==='M'){p.set('ys',[...YSEL].join(','));p.set('m',MET)}p.set('l',L);try{history.replaceState(null,'','#'+p.toString())}catch(e){}}
+function applyHash(HP){if(!HP.has('s'))return;
+if(SRC.includes(HP.get('s')))$('fs').value=HP.get('s');refreshFlows();if(HP.get('f'))$('ff').value=HP.get('f');
+if(HP.get('v')==='M'&&MY.length)$('ffq').value='M';if(HP.get('y'))$('fy').value=HP.get('y');if(HP.get('m'))$('fm').value=HP.get('m');
+if(HP.get('ys')){YSEL=new Set(HP.get('ys').split(',').map(Number).filter(y=>MY.includes(y)));if(!YSEL.size)YSEL=new Set(MY.slice(-2));drawYS()}
+CSEL=HP.get('c')||'';const p=HP.get('p');if(p){if(p.startsWith('__')&&GROUPS[p])setSel(p);else{const a=p.split(',').filter(c=>G[c]);if(a.length)setSel(normSel(a))}}sync()}
+function mailParts(){const t=T[L],ln=[t.ti,t.upd+' '+UPD,'',...ctxLines().map(x=>x[0]+': '+x[1]),''];(LAST.kpi||[]).forEach(k=>ln.push(k[0]+': '+k[2]));
+const top=(LAST.cr||[]).slice(0,3).map(x=>x.n+' ('+f0(x.v)+' USD)');if(top.length)ln.push('',t.th1+': '+top.join(', '));
+if(PX)ln.push('',t.pxT+': '+f0(PX.cash)+' USD/t ('+PX.asof+')');
+ln.push('',t.mail_link+':',location.href);return{subject:t.ti+' - '+prodLabel(),body:ln.join('\n')}}
+function shareEmail(){saveHash();const m=mailParts(),a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body);document.body.appendChild(a);a.click();a.remove()}
+function copyLink(){saveHash();const u=location.href,done=()=>{$('bCp').textContent=T[L].tl_cpd;setTimeout(()=>{$('bCp').textContent=T[L].tl_cp},1500)};
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>prompt('',u));else prompt('',u)}
+function xlsRows(){const t=T[L],kp=LAST.kpi||[],X=[];
+X.push(['Summary',[[t.ti],[t.upd,UPD],...ctxLines(),[],...kp.map(k=>[k[0],k[1]]),[],...(PX?[[t.pxT],[t.px_c,PX.cash],[t.px_3,PX.m3],['Date',PX.asof]]:[])],[44,40]]);
+X.push(['Countries',[[t.th1,t.th2,t.th3,t.th4,t.th5],...(LAST.cr||[]).map(x=>[x.n,x.v,x.w/1000,x.sh,x.uv])],[30,16,14,10,12]]);
+X.push(['HS codes',[[t.rc,t.rd,t.rg,t.th2,t.th4,t.th6,t.th7],...(LAST.rr||[]).map(x=>[x.c,x.d,x.g,x.v,x.sh,x.uv,x.pr])],[10,60,16,16,10,18,14]]);
+if(LAST.piv)X.push(['Monthly',[LAST.piv.h,...LAST.piv.rows,LAST.piv.tot],[14,14,14,14,14]]);
+X.push(['LME stocks',[[t.stkT],[t.sth1,t.sth2,t.sth3,t.sth4,t.sth5,t.sth6],...(LAST.loc||[]).map(x=>[x.c,x.t,x.sh,x.cap_sqm,x.cap_t,x.ut]),[],[t.stkH],[t.rc,t.rd,t.hs1,t.hs2],...(LAST.hs||[]).map(x=>[x.c,x.d,x.t,x.val])],[24,50,16,16,14,12]]);
+const I=LAST.ins||{F:[],R:[],N:[]};X.push(['Insights',[[t.fT,t.rT,t.nT],...Array.from({length:Math.max(I.F.length,I.R.length,I.N.length)},(_,i)=>[I.F[i]||'',I.R[i]||'',I.N[i]||''])],[70,70,70]]);
+return X}
+async function exportXLSX(){try{await loadLib(XLSX_URL)}catch(e){alert(T[L].err_lib);return}
+try{const wb=XLSX.utils.book_new();xlsRows().forEach(([n,aoa,cols])=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=(cols||[]).map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,n)});
+const sc=(LAST.scope||[]).slice(0,200000),ds=[['Source','Flow','Frequency','Period','Year','Month','HS code','Description','Country','Value USD','Weight kg']];
+sc.forEach(r=>ds.push([LAST.ctx.s,LAST.ctx.fl,r.f,r.p,r.y,r.m||'',r.c,G[r.c][L],r.pn,r.v,r.w]));
+const wd=XLSX.utils.aoa_to_sheet(ds);wd['!cols']=[10,6,10,10,8,8,10,50,28,14,14].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,wd,'Data');
+XLSX.writeFile(wb,'zinc_trade_'+new Date().toISOString().slice(0,10)+'.xlsx')}catch(e){alert(String(e))}}
+function setThemeQuiet(x){TH=x;document.documentElement.dataset.theme=x;chrome();draw()}
+let PRT=null;
+window.addEventListener('beforeprint',()=>{if(TH!=='light'){PRT=TH;setThemeQuiet('light')}});
+window.addEventListener('afterprint',()=>{if(PRT){setThemeQuiet(PRT);PRT=null}});
+async function exportPPTX(){const sel=new Set([...document.querySelectorAll('#ppP input:checked')].map(i=>i.value));if(!sel.size)return;
+try{await loadLib(PPT_URL)}catch(e){alert(T[L].err_lib);return}
+const prev=TH,img={};
+try{if(prev!=='dark')setThemeQuiet('dark');
+['c1','c2','c3'].forEach(id=>{const c=CH[id];if(c)img[id]={d:c.toBase64Image('image/png',1),r:c.canvas.width/c.canvas.height}});
+if(prev!=='dark')setThemeQuiet(prev);
+const t=T[L],rtl=L==='ar',P=new PptxGenJS(),BG='0A0A0B',GOLD='C9A24B',TX='F3F0EB',MT='9796A3',FONT='Arial',AL=rtl?'right':'left';
+P.layout='LAYOUT_WIDE';P.defineSlideMaster({title:'ZN',background:{color:BG}});
+const fit=(r,mw,mh)=>r>mw/mh?{w:mw,h:mw/r}:{w:mh*r,h:mh};
+const slide=title=>{const s=P.addSlide({masterName:'ZN'});s.addImage({data:LG.dark,x:11.4,y:.25,w:1.6,h:.77});
+s.addText(title,{x:.5,y:.3,w:10.7,h:.7,fontFace:FONT,fontSize:24,bold:true,color:GOLD,rtlMode:rtl,align:AL});s.addShape(P.ShapeType.line,{x:.5,y:1.1,w:12.3,h:0,line:{color:GOLD,width:1}});return s};
+const note=(s,x)=>s.addText(x,{x:.5,y:6.95,w:12.3,h:.4,fontFace:FONT,fontSize:10,color:MT,rtlMode:rtl,align:AL});
+const table=(s,head,rows,fs,y,x,w)=>s.addTable([head.map(h=>({text:String(h),options:{bold:true,color:GOLD,fill:{color:'1C1C1F'}}})),...rows.map(r=>r.map(c=>({text:c==null?'—':String(c),options:{color:TX}})))],{x:x||.5,y:y||1.3,w:w||12.3,fontFace:FONT,fontSize:fs||11,border:{type:'solid',pt:.5,color:'2A2930'},fill:{color:'141416'},autoPage:true,autoPageRepeatHeader:true});
+const cover=P.addSlide({masterName:'ZN'});cover.addImage({data:LG.dark,x:.6,y:.5,w:2.6,h:1.25});
+cover.addText(t.ti,{x:.6,y:2.1,w:12,h:1.1,fontFace:FONT,fontSize:34,bold:true,color:GOLD,rtlMode:rtl,align:AL});
+cover.addText(ctxLines().map(x=>({text:x[0]+': '+x[1],options:{breakLine:true}})),{x:.6,y:3.4,w:12,h:2.8,fontFace:FONT,fontSize:16,color:TX,valign:'top',rtlMode:rtl,align:AL});
+cover.addText(t.upd+' '+UPD,{x:.6,y:6.6,w:12,h:.4,fontFace:FONT,fontSize:12,color:MT,rtlMode:rtl,align:AL});
+if(sel.has('kpi')&&LAST.kpi){const s=slide(t.s_kpi);LAST.kpi.forEach((k,i)=>{const x=.5+(i%3)*4.15,y=1.5+Math.floor(i/3)*2.2;
+s.addShape(P.ShapeType.rect,{x,y,w:3.95,h:1.9,fill:{color:'141416'},line:{color:'2A2930',width:1}});s.addShape(P.ShapeType.rect,{x,y,w:3.95,h:.07,fill:{color:GOLD},line:{color:GOLD,width:0}});
+s.addText(k[0],{x:x+.15,y:y+.2,w:3.65,h:.5,fontFace:FONT,fontSize:13,color:MT,rtlMode:rtl,align:AL});s.addText(String(k[2]),{x:x+.15,y:y+.8,w:3.65,h:.9,fontFace:FONT,fontSize:28,bold:true,color:TX,align:'left'})})}
+if(sel.has('px')&&PX){const s=slide(t.pxT),dc=(PX.cash/PX.prev_cash-1)*100;
+table(s,[t.px_c,t.px_k,t.px_3,t.px_d,'Date'],[[f0(PX.cash),(PX.cash/1000).toFixed(3),f0(PX.m3),pc(dc),PX.asof]],16);note(s,t.pxN)}
+if(sel.has('ch')){[['c1',LAST.ctx&&LAST.ctx.mo?t['m_'+MET]:t.c1],['c2',t.c2]].forEach(([id,ttl])=>{if(!img[id])return;const s=slide(ttl),f=fit(img[id].r,12.3,5.6);s.addImage({data:img[id].d,x:.5+(12.3-f.w)/2,y:1.3,w:f.w,h:f.h})})}
+if(sel.has('ct')&&LAST.cr){const s=slide(t.ctT);table(s,[t.th1,t.th2,t.th3,t.th4,t.th5],LAST.cr.slice(0,18).map(x=>[x.n,f0(x.v),x.w?f0(x.w/1000):'—',x.sh.toFixed(1),x.uv!=null?x.uv.toFixed(2):'—']),11);if(LAST.cr.length>18)note(s,tr('أعلى 18 دولة؛ القائمة الكاملة في ملف Excel.','Top 18 countries; the full list is in the Excel file.'))}
+if(sel.has('rf')&&LAST.rr){const s=slide(t.ref);table(s,[t.rc,t.rd,t.rg,t.th2,t.th4,t.th6,t.th7],LAST.rr.map(x=>[x.c,x.d,x.g,f0(x.v),x.sh.toFixed(1),x.uv!=null?x.uv.toFixed(2):'—',x.pr!=null?pc(x.pr):'—']),10)}
+if(sel.has('mp')&&LAST.piv){const s=slide(t.mpT),fv=v=>v==null?'—':(MET==='uv'?v.toFixed(2):f0(v));table(s,LAST.piv.h,[...LAST.piv.rows,LAST.piv.tot].map(r=>r.map((v,i)=>i?fv(v):v)),11)}
+if(sel.has('sk')){const s=slide(t.stkT);if(img.c3){const f=fit(img.c3.r,6.2,4.4);s.addImage({data:img.c3.d,x:.5,y:1.4,w:f.w,h:f.h})}
+table(s,[t.sth1,t.sth2,t.sth3],(LAST.loc||[]).map(x=>[x.c,f0(x.t),x.sh.toFixed(1)]),12,1.4,7.2,5.6);
+const s2=slide(t.stkH);table(s2,[t.rc,t.rd,t.hs1,t.hs2],(LAST.hs||[]).map(x=>[x.c,x.d,f0(x.t),x.val==null?'—':f0(x.val)]),10);note(s2,t.stk_nt.slice(0,260))}
+if(sel.has('in')&&LAST.ins){[[t.fT,LAST.ins.F],[t.rT,LAST.ins.R],[t.nT,LAST.ins.N]].forEach(([ttl,arr])=>{const s=slide(ttl);
+s.addText(arr.map(x=>({text:x,options:{bullet:true,breakLine:true,paraSpaceAfter:6}})),{x:.5,y:1.3,w:12.3,h:5.5,fontFace:FONT,fontSize:13,color:TX,valign:'top',rtlMode:rtl,align:AL,fit:'shrink'})})}
+await P.writeFile({fileName:'zinc_trade_'+new Date().toISOString().slice(0,10)+'.pptx'})}
+catch(e){if(TH!==prev)setThemeQuiet(prev);alert(String(e))}}
+
+$('bEm').onclick=shareEmail;$('bCp').onclick=copyLink;$('bXl').onclick=exportXLSX;$('bPd').onclick=()=>window.print();
+$('bPp').onclick=()=>{const lb=document.querySelector('#ppP label[data-k="mp"]');if(lb)lb.classList.toggle('hide',FREQ!=='M');$('ppP').classList.toggle('hide')};
+$('ppP').onclick=e=>{if(e.target.id==='ppGo')exportPPTX()};
+document.addEventListener('click',e=>{if(!e.target.closest('.tools .pk'))$('ppP').classList.add('hide')});
+const HP=new URLSearchParams(location.hash.slice(1));if(['ar','en'].includes(HP.get('l')))L=HP.get('l');
+setLang(L);applyHash(HP);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 </script></body></html>"""
 
