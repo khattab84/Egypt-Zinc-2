@@ -142,7 +142,7 @@ def fetch_all(a, out):
             per = [f"{y}{m:02d}" for m in range(1, 13) if (y, m) <= (today.year, today.month)]
             if per:
                 plan.append(("M", per, y == today.year))
-    plan.sort(key=lambda x: not x[2])                   # الحديث أولاً حتى لا تضيع ميزانية الوقت على القديم
+    plan.sort(key=lambda x: (not x[2], -int(x[1][-1][:4])))   # الحديث أولاً ثم الأحدث سنةً، حتى لا تضيع الميزانية على القديم
 
     jobs = [("egypt", EGYPT, None, f) for f in FLOWS_ALL]
     if not a.no_world:                                  # إجمالي كل دولة مع العالم (partner=0)
@@ -215,13 +215,28 @@ def clean(df):
     for c in ("netWgt", "primaryValue"):
         df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0.0)
     df["cmdCode"] = df["cmdCode"].astype(str)
-    return df[(df["primaryValue"] > 0) | (df["netWgt"] > 0)]
+    return normalize(df[(df["primaryValue"] > 0) | (df["netWgt"] > 0)])
+
+
+def normalize(df):
+    """توحيد أنواع أعمدة المفتاح: الفترة قد تأتي نصاً من الواجهة وعدداً من CSV، فيتكرر السجل ولا يُزال."""
+    df = df.copy()
+    df["period"] = pd.to_numeric(df["period"], errors="coerce")
+    df = df[df["period"].notna()]
+    df["period"] = df["period"].astype("int64")
+    for c in ("reporterCode", "partnerCode"):
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype("int64")
+    df["cmdCode"] = df["cmdCode"].astype(str).str.replace(r"\.0$", "", regex=True)
+    df["flowCode"] = df["flowCode"].astype(str)
+    df["freqCode"] = df["period"].astype(str).str.len().map({4: "A", 6: "M"})
+    return df[df["freqCode"].notna()]
 
 
 def merge_store(new, path):
     if path.exists():
-        old = pd.read_csv(path, dtype={"cmdCode": str})
-        new = pd.concat([old, new], ignore_index=True)
+        old = normalize(pd.read_csv(path, dtype={"cmdCode": str}))
+        new = pd.concat([old, normalize(new)], ignore_index=True)
     keys = [k for k in KEY_COLS if k in new.columns]
     new = new.drop_duplicates(subset=keys, keep="last")   # الأحدث يحلّ محل الأقدم
     cols = list(dict.fromkeys(list(NEEDED) + ["source", "freqCode"] + list(new.columns)))
@@ -519,6 +534,7 @@ body{background:#fff!important;color:#000!important}
 <div class="g"><div class="p"><div class="cv"><canvas id="c1"></canvas></div></div><div class="p"><div class="cv"><canvas id="c2"></canvas></div></div></div>
 <div class="p hide" id="mpP"><h3 data-i="mpT"></h3><div class="sub2" id="mpSub"></div><div class="tb" id="mpTb"></div><div class="n" id="mpN"></div></div>
 <div class="p"><h3 data-i="ctT"></h3><div class="sub2" data-i="hint"></div><div class="tb" id="tb"></div><div class="n" id="nt"></div></div>
+<div class="p"><h3 data-i="rcT"></h3><div class="sub2" data-i="rcD"></div><div class="tb" id="rcTb"></div><div class="tb" id="rcTb2" style="margin-top:12px"></div><div class="n" data-i="rcN"></div></div>
 <div class="p"><h3 data-i="ref"></h3><div class="sub2" data-i="hint"></div><div class="tb" id="rf"></div></div>
 <div class="p"><h3 data-i="stkT"></h3><div class="sub2" id="stkSub"></div><div class="kp" id="stkKp"></div>
 <div class="g2"><div class="cv2"><canvas id="c3"></canvas></div><div class="tb" id="stkTb"></div></div>
@@ -558,7 +574,7 @@ stkT:'مخزون الزنك في مستودعات LME عالمياً',stkH:'مخ
 sth1:'البلد/المنطقة',sth2:'المخزون (طن)',sth3:'الحصة %',sth4:'السعة (م²)',sth5:'السعة (طن)',sth6:'الاستغلال',hs1:'مخزون LME (طن)',hs2:'القيمة بسعر LME (USD)',
 stk_nt:'LME لا تقبل إلا زنك نقاؤه 99.995% فأكثر (سبائك وجامبو)، أي ضمن 790111 حصراً؛ لذا مخزونها كله على هذا الكود وبقية الأكواد غير قابلة للتسليم على LME (صفر). المخزون خارج الـ Warrants غير منشور علناً. سعة المواقع تُنشر بالمتر المربع لكل المعادن فلا تُحسب نسبة استغلال إلا إذا زوّدت السعة بالطن في data/lme_zinc_stocks.csv.',
 insT:'التحليل والتوصيات',insD:'مولّدة تلقائياً من البيانات المحمّلة وفق الفلاتر الحالية؛ إرشادية وليست نصيحة استثمارية.',fT:'أبرز النتائج',rT:'التوصيات',nT:'ملاحظات مهمة',
-tl_em:'مشاركة بالبريد',tl_cp:'نسخ الرابط',tl_cpd:'تم النسخ ✓',tl_pp:'إرسال إلى عرض تقديمي',tl_xl:'تنزيل Excel',tl_pd:'تنزيل PDF',pp_t:'اختر الأجزاء التي تريد تصديرها:',pp_go:'تصدير PowerPoint',s_kpi:'المؤشرات',s_px:'سعر LME',s_ch:'الرسوم البيانية',s_ct:'جدول الدول',s_rf:'مرجع أكواد HS',s_mp:'المقارنة الشهرية',s_sk:'مخزون LME',s_in:'التحليل والتوصيات',err_lib:'تعذّر تحميل مكتبة التصدير. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.',mail_link:'رابط اللوحة بنفس الفلاتر',mo:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],lg:'English',tm_l:'الوضع الفاتح',tm_d:'الوضع الداكن',ft:'Cypro Metal Industries | المصدر: UN Comtrade وLME'},
+rcT:'مطابقة السنوي مع مجموع الشهري',rcD:'للتحقق من اتساق الأرقام السنوية والشهرية وتشخيص سبب أي فرق (الفلاتر الحالية: المصدر والاتجاه والمنتج والدولة).',rc_y:'السنة',rc_a:'سنوي',rc_m:'مجموع الشهري',rc_d:'الفرق',rc_dp:'الفرق %',rc_mc:'الأشهر المبلَّغة',rc_ms:'الأشهر الناقصة',rc_pa:'شركاء (سنوي)',rc_pm:'شركاء (شهري)',rc_t2:'الفروق حسب الدولة لسنة',rc_w:'موجود في',rc_ao:'السنوي فقط',rc_mo:'الشهري فقط',rc_both:'الاثنين',rcN:'أسباب الفرق المحتملة: (1) أشهر لم تُبلَّغ بعد أو لم تُسحب بعد (راجع «الأشهر الناقصة»)، (2) السنوي قد يتضمن تعديلات أو بيانات سرية أو غير موزعة على الشركاء لا تظهر في الشهري، (3) بعض الدول تبلّغ الشهري بتفصيل أقل، (4) اختلاف تاريخ المراجعة بين التبليغين. فرق صغير طبيعي، أما فرق كبير مع أشهر مكتملة فيستحق التحقق.',tl_em:'مشاركة بالبريد',tl_cp:'نسخ الرابط',tl_cpd:'تم النسخ ✓',tl_pp:'إرسال إلى عرض تقديمي',tl_xl:'تنزيل Excel',tl_pd:'تنزيل PDF',pp_t:'اختر الأجزاء التي تريد تصديرها:',pp_go:'تصدير PowerPoint',s_kpi:'المؤشرات',s_px:'سعر LME',s_ch:'الرسوم البيانية',s_ct:'جدول الدول',s_rf:'مرجع أكواد HS',s_mp:'المقارنة الشهرية',s_sk:'مخزون LME',s_in:'التحليل والتوصيات',err_lib:'تعذّر تحميل مكتبة التصدير. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.',mail_link:'رابط اللوحة بنفس الفلاتر',mo:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],lg:'English',tm_l:'الوضع الفاتح',tm_d:'الوضع الداكن',ft:'Cypro Metal Industries | المصدر: UN Comtrade وLME'},
 en:{ti:'Zinc Trade: Global Study & Egypt Detail (UN Comtrade)',upd:'Dashboard last updated:',sub:'Values in US dollars; weights from the net-weight field where reported.',src:'Source',flow:'Flow',prod:'Product',yr:'Year',frq:'View',f_a:'Annual',f_m:'Monthly',yrs:'Years (click to compare)',met:'Metric',m_v:'Value (USD)',m_w:'Weight (t)',m_uv:'Implied price (USD/kg)',
 s_world:'World: each country\'s total with the world',s_egypt:'Egypt: by partner country',s_mirror:'Egypt: mirror data (partners → Egypt)',imp:'Imports',exp:'Exports',rimp:'Re-imports',rexp:'Re-exports',ally:'All years',
 g_all:'ALL: every code',gs:{all:'ALL',core:'Core',79:'Ch. 79',other:'Zinc-rich',mixed:'Mixed'},pkh:'Pick a group, or tick any number of codes freely.',g_core:'Core zinc (ores, oxide, metal, scrap, powder, articles)',g_79:'Chapter 79 only (zinc metal & articles)',g_other:'Other zinc-rich products (residues, lithopone)',g_mixed:'Mixed codes: do not isolate zinc (not added to core)',grp:{core:'Core',other:'Other zinc-rich',mixed:'Mixed'},
@@ -577,7 +593,7 @@ stkT:'Global zinc stocks in LME warehouses',stkH:'LME stock by HS code',stk_tot:
 sth1:'Country/region',sth2:'Stock (t)',sth3:'Share %',sth4:'Capacity (m²)',sth5:'Capacity (t)',sth6:'Utilisation',hs1:'LME stock (t)',hs2:'Value at LME cash (USD)',
 stk_nt:'LME only accepts zinc of 99.995% purity or better (ingots and jumbos), i.e. HS 790111 exclusively; so all its stock sits on this code and the other codes are not LME-deliverable (zero). Off-warrant stock is not published. Location capacity is published in square metres for all metals, so utilisation is only computed if you supply capacity in tonnes in data/lme_zinc_stocks.csv.',
 insT:'Insights & Recommendations',insD:'Auto-generated from the loaded data under the current filters; indicative, not investment advice.',fT:'Key findings',rT:'Recommendations',nT:'Important notes',
-tl_em:'Share by email',tl_cp:'Copy link',tl_cpd:'Copied ✓',tl_pp:'Send to presentation',tl_xl:'Download Excel',tl_pd:'Download PDF',pp_t:'Choose the parts to export:',pp_go:'Export PowerPoint',s_kpi:'KPIs',s_px:'LME price',s_ch:'Charts',s_ct:'Country table',s_rf:'HS codes reference',s_mp:'Monthly comparison',s_sk:'LME stocks',s_in:'Insights & Recommendations',err_lib:'Could not load the export library. Check your internet connection and try again.',mail_link:'Dashboard link with the same filters',mo:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],lg:'العربية',tm_l:'Light mode',tm_d:'Dark mode',ft:'Cypro Metal Industries | Source: UN Comtrade & LME'}};
+rcT:'Annual vs sum-of-monthly check',rcD:'Checks that annual and monthly figures agree and diagnoses any gap (current filters: source, flow, product, country).',rc_y:'Year',rc_a:'Annual',rc_m:'Monthly total',rc_d:'Difference',rc_dp:'Diff %',rc_mc:'Months reported',rc_ms:'Missing months',rc_pa:'Partners (annual)',rc_pm:'Partners (monthly)',rc_t2:'Differences by country for',rc_w:'Present in',rc_ao:'Annual only',rc_mo:'Monthly only',rc_both:'Both',rcN:'Possible causes: (1) months not yet reported or not yet fetched (see Missing months), (2) the annual figure may include revisions, confidential or unallocated partners that the monthly does not, (3) some countries report monthly in less detail, (4) different revision dates between the two submissions. A small gap is normal; a large gap with all months present deserves checking.',tl_em:'Share by email',tl_cp:'Copy link',tl_cpd:'Copied ✓',tl_pp:'Send to presentation',tl_xl:'Download Excel',tl_pd:'Download PDF',pp_t:'Choose the parts to export:',pp_go:'Export PowerPoint',s_kpi:'KPIs',s_px:'LME price',s_ch:'Charts',s_ct:'Country table',s_rf:'HS codes reference',s_mp:'Monthly comparison',s_sk:'LME stocks',s_in:'Insights & Recommendations',err_lib:'Could not load the export library. Check your internet connection and try again.',mail_link:'Dashboard link with the same filters',mo:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],lg:'العربية',tm_l:'Light mode',tm_d:'Dark mode',ft:'Cypro Metal Industries | Source: UN Comtrade & LME'}};
 let FCSEL='__core',PREVP=null,CSEL='',FREQ='A',YSEL=null,MET='v',SELSET=new Set();
 const SORT={tb:{k:'v',d:-1},rf:{k:'i',d:1},stk:{k:'t',d:-1},hs:{k:'i',d:1}};
 const isCode=c=>/^\d/.test(c);
@@ -761,7 +777,7 @@ const cm=sumBy(iy(bySrc.filter(r=>!CSEL||r.pn===CSEL)),r=>r.c),rTot=[...cm.value
 const rr=CAT.map((c,i)=>{const o=cm.get(c.c)||{v:0,w:0,vw:0},uv=o.w>0?o.vw/o.w:null,pr=(ref&&uv&&METAL.has(c.c))?(uv/(ref.p/1000)-1)*100:null;return{i,c:c.c,d:c[L],g:t.grp[c.g],v:o.v,sh:rTot?o.v/rTot*100:0,uv,pr}});srt(rr,'rf');LAST.rr=rr;
 $('rf').innerHTML='<table><tr>'+hd('rf','i',t.rc,false)+hd('rf','d',t.rd,false)+hd('rf','g',t.rg,false)+hd('rf','v',t.th2,true)+hd('rf','sh',t.th4,true)+hd('rf','uv',t.th6,true)+hd('rf','pr',t.th7,true)+'</tr>'+rr.map(x=>`<tr data-p="${x.c}" class="${(!FCSEL.startsWith('__')&&SELSET.has(x.c))?'sel':''}"><td>${x.c}</td><td>${esc(x.d)}</td><td>${x.g}</td><td>${f0(x.v)}</td><td>${x.sh.toFixed(1)}</td><td>${x.uv!=null?x.uv.toFixed(2):'—'}</td><td>${x.pr!=null?pc(x.pr):'—'}</td></tr>`).join('')+'</table>';
 const baseA=D.filter(r=>r.s===s&&r.fl===fl&&r.f==='A'&&SELSET.has(r.c)&&(!CSEL||r.pn===CSEL)),baseM=D.filter(r=>r.s===s&&r.fl===fl&&r.f==='M'&&SELSET.has(r.c)&&(!CSEL||r.pn===CSEL));
-insights(baseA,baseM,s,fl);drawStocks(tc,gc,pal);saveHash()}
+insights(baseA,baseM,s,fl);drawStocks(tc,gc,pal);drawRecon(s,fl);saveHash()}
 ['fy','ffq','fm'].forEach(i=>$(i).onchange=draw);
 $('fs').onchange=()=>{refreshFlows();draw()};$('ff').onchange=draw;
 $('lg').onclick=()=>setLang(L==='ar'?'en':'ar');
@@ -793,6 +809,16 @@ if(SRC.includes(HP.get('s')))$('fs').value=HP.get('s');refreshFlows();if(HP.get(
 if(HP.get('v')==='M'&&MY.length)$('ffq').value='M';if(HP.get('y'))$('fy').value=HP.get('y');if(HP.get('m'))$('fm').value=HP.get('m');
 if(HP.get('ys')){YSEL=new Set(HP.get('ys').split(',').map(Number).filter(y=>MY.includes(y)));if(!YSEL.size)YSEL=new Set(MY.slice(-2));drawYS()}
 CSEL=HP.get('c')||'';const p=HP.get('p');if(p){if(p.startsWith('__')&&GROUPS[p])setSel(p);else{const a=p.split(',').filter(c=>G[c]);if(a.length)setSel(normSel(a))}}sync()}
+function drawRecon(s,fl){const t=T[L],rows=D.filter(r=>r.s===s&&r.fl===fl&&SELSET.has(r.c)&&(!CSEL||r.pn===CSEL)),A=rows.filter(r=>r.f==='A'),Mo=rows.filter(r=>r.f==='M'),sum=a=>a.reduce((q,r)=>q+r.v,0),dp=(a,m)=>a>0?(m/a-1)*100:null;
+if(!Mo.length||!A.length){$('rcTb').innerHTML='<div class="n">'+t.nodata+'</div>';$('rcTb2').innerHTML='';return}
+const ys=[...new Set(rows.map(r=>r.y))].sort((a,b)=>a-b);
+const R=ys.map(Y=>{const a=A.filter(r=>r.y===Y),m=Mo.filter(r=>r.y===Y),ms=new Set(m.map(r=>r.m)),miss=[];for(let k=1;k<=12;k++)if(!ms.has(k))miss.push(k);return{Y,av:sum(a),mv:sum(m),mc:ms.size,miss,pa:new Set(a.map(r=>r.pn)).size,pm:new Set(m.map(r=>r.pn)).size}}).filter(x=>x.av||x.mv);
+$('rcTb').innerHTML='<table><tr><th>'+t.rc_y+'</th><th>'+t.rc_a+'</th><th>'+t.rc_m+'</th><th>'+t.rc_d+'</th><th>'+t.rc_dp+'</th><th>'+t.rc_mc+'</th><th>'+t.rc_ms+'</th><th>'+t.rc_pa+'</th><th>'+t.rc_pm+'</th></tr>'+R.map(x=>{const d=dp(x.av,x.mv);return `<tr class="${d!=null&&Math.abs(d)>5?'sel':''}"><td>${x.Y}</td><td>${f0(x.av)}</td><td>${f0(x.mv)}</td><td>${f0(x.mv-x.av)}</td><td>${d==null?'—':pc(d)}</td><td>${x.mc}/12</td><td>${x.miss.length?x.miss.map(k=>t.mo[k-1]).join(', '):'—'}</td><td>${x.pa}</td><td>${x.pm}</td></tr>`}).join('')+'</table>';
+const Yf=FREQ==='A'?(+$('fy').value||null):(YSEL.size===1?[...YSEL][0]:Math.max(...YSEL)),fy=Yf&&R.some(x=>x.Y===Yf)?Yf:(R.length?R[R.length-1].Y:null);
+if(!fy){$('rcTb2').innerHTML='';return}
+const am=sumBy(A.filter(r=>r.y===fy),r=>r.pn),mm=sumBy(Mo.filter(r=>r.y===fy),r=>r.pn),nm=new Set([...am.keys(),...mm.keys()]);
+const C=[...nm].map(n=>{const av=am.has(n)?am.get(n).v:0,mv=mm.has(n)?mm.get(n).v:0;return{n,av,mv,d:mv-av,dp:dp(av,mv),w:am.has(n)&&mm.has(n)?t.rc_both:am.has(n)?t.rc_ao:t.rc_mo}}).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,12);
+$('rcTb2').innerHTML='<h4 style="margin:0 0 6px;font-size:13px;color:var(--ac)">'+t.rc_t2+' '+fy+'</h4><table><tr><th>'+t.th1+'</th><th>'+t.rc_a+'</th><th>'+t.rc_m+'</th><th>'+t.rc_d+'</th><th>'+t.rc_dp+'</th><th>'+t.rc_w+'</th></tr>'+C.map(x=>`<tr><td>${esc(x.n)}</td><td>${f0(x.av)}</td><td>${f0(x.mv)}</td><td>${f0(x.d)}</td><td>${x.dp==null?'—':pc(x.dp)}</td><td>${x.w}</td></tr>`).join('')+'</table>'}
 function mailParts(){const t=T[L],ln=[t.ti,t.upd+' '+UPD,'',...ctxLines().map(x=>x[0]+': '+x[1]),''];(LAST.kpi||[]).forEach(k=>ln.push(k[0]+': '+k[2]));
 const top=(LAST.cr||[]).slice(0,3).map(x=>x.n+' ('+f0(x.v)+' USD)');if(top.length)ln.push('',t.th1+': '+top.join(', '));
 if(PX)ln.push('',t.pxT+': '+f0(PX.cash)+' USD/t ('+PX.asof+')');
@@ -889,7 +915,13 @@ def main():
             print(f"تم الحفظ: {csv} ({len(store)} سجل)")
     if not csv.exists():
         sys.exit("لا توجد بيانات محفوظة بعد.")
-    df = pd.read_csv(csv, dtype={"cmdCode": str})
+    raw_df = pd.read_csv(csv, dtype={"cmdCode": str})
+    df = normalize(raw_df)
+    keys = [k for k in KEY_COLS if k in df.columns]
+    df = df.drop_duplicates(subset=keys, keep="last")           # يُصلح تلقائياً أي تكرار قديم في القاعدة
+    if len(df) != len(raw_df):
+        print(f"تنظيف القاعدة: أُزيل {len(raw_df) - len(df)} سجلاً مكرراً أو غير صالح من {csv.name}")
+        df.to_csv(csv, index=False)
     build_html.no_prices = a.no_prices
     build_html(df, out / "index.html", out)
     print(f"اللوحة جاهزة: {out / 'index.html'}")
