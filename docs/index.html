@@ -90,7 +90,7 @@ body{background:#fff!important;color:#000!important}
 </style></head><body>
 <header class="hd"><div class="hi">
 <img id="lo" alt="Cypro Metal Industries">
-<div class="ti"><h1 data-i="ti"></h1><div class="s"><span data-i="upd"></span> 2026-12-20 05:27 &mdash; <span data-i="sub"></span></div></div>
+<div class="ti"><h1 data-i="ti"></h1><div class="s"><span data-i="upd"></span> 2026-12-21 05:50 &mdash; <span data-i="sub"></span></div></div>
 <div class="bt"><button id="cl"></button><button id="th" class="o"></button><button id="lg" class="o"></button></div>
 </div></header>
 <div class="w">
@@ -368,7 +368,7 @@ $('pkp').onchange=e=>{const q=[...document.querySelectorAll('#pkp input:checked'
 document.addEventListener('click',e=>{if(!e.target.closest('.pk'))$('pkp').classList.add('hide')});
 document.addEventListener('click',e=>{const b=e.target.closest('.sa');if(b){SORT[b.dataset.t]={k:b.dataset.k,d:+b.dataset.d};draw()}});
 document.documentElement.dataset.theme=TH;
-const LAST={},UPD='2026-12-20 05:27',LIBS={};
+const LAST={},UPD='2026-12-21 05:50',LIBS={};
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',PPT_URL='https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
 const loadLib=u=>LIBS[u]||(LIBS[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete LIBS[u];no(new Error(u))};document.head.appendChild(s)}));
 const FLN={M:'imp',X:'exp',RM:'rimp',RX:'rexp'};
